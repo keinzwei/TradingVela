@@ -1,4 +1,6 @@
 # TradingVela Desktop
+<img width="1917" height="1127" alt="image" src="https://github.com/user-attachments/assets/f4d4ee56-fda3-469d-b74e-5baaa1c80d5b" />
+<img width="1917" height="1131" alt="image" src="https://github.com/user-attachments/assets/b9514f08-5b04-4129-89f5-1aee349e4d73" />
 
 Aplikasi desktop trading profesional berbasis **Electron + Chromium** yang mem-porting arsitektur antarmuka **KLineChart Pro (SolidJS + LESS)** menjadi tampilan setara **TradingView Desktop**, ditenagai sepenuhnya oleh engine **Vela™ WebGL2 (`@luxalgo/vela`)** dan runtime **PineTS (`@luxalgo/vela-pinets` + `pinets`)**.
 
