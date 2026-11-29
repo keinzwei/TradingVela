@@ -1,0 +1,1721 @@
+@import (reference) '../base.less';
+@import '../component/index.less';
+@import '../iconfonts/style.css';
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* Ensure SVG icons inside buttons never swallow clicks */
+button svg,
+.tool-btn svg,
+.modal-close-btn svg,
+.tv-win-btn svg,
+.tv-tb-btn svg {
+  pointer-events: none;
+}
+
+/* TradingView Sleek Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 123, 134, 0.35);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 123, 134, 0.6);
+}
+
+.tradingvela-app {
+  --klinecharts-pro-primary-color: #2962ff;
+  --klinecharts-pro-hover-background-color: #f0f3fa;
+  --klinecharts-pro-background-color: #ffffff;
+  --klinecharts-pro-popover-background-color: #ffffff;
+  --klinecharts-pro-text-color: #131722;
+  --klinecharts-pro-text-second-color: #787b86;
+  --klinecharts-pro-border-color: #e0e3eb;
+  --klinecharts-pro-selected-color: rgba(41, 98, 255, 0.12);
+
+  --tv-frame-bg: #e0e3eb;
+  --tv-bg: #ffffff;
+  --tv-pane-bg: #ffffff;
+  --tv-elevated-bg: #ffffff;
+  --tv-subtle-bg: #f8f9fd;
+  --tv-hover-bg: #f0f3fa;
+  --tv-active-bg: rgba(41, 98, 255, 0.12);
+  --tv-active-fg: #2962ff;
+  --tv-border: #e0e3eb;
+  --tv-border-strong: #d1d4dc;
+  --tv-text: #131722;
+  --tv-text-muted: #787b86;
+  --tv-accent: #2962ff;
+  --tv-accent-hover: #1e53e5;
+  --tv-up: #089981;
+  --tv-up-bg: rgba(8, 153, 129, 0.12);
+  --tv-down: #f23645;
+  --tv-down-bg: rgba(242, 54, 69, 0.12);
+  --tv-shadow: 0 8px 24px rgba(19, 23, 34, 0.16);
+
+  &[data-theme='dark'] {
+    --klinecharts-pro-hover-background-color: #2a2e39;
+    --klinecharts-pro-background-color: #131722;
+    --klinecharts-pro-popover-background-color: #1e222d;
+    --klinecharts-pro-text-color: #d1d4dc;
+    --klinecharts-pro-text-second-color: #787b86;
+    --klinecharts-pro-border-color: #2a2e39;
+    --klinecharts-pro-selected-color: rgba(41, 98, 255, 0.18);
+
+    --tv-frame-bg: #0b0e14;
+    --tv-bg: #131722;
+    --tv-pane-bg: #131722;
+    --tv-elevated-bg: #1e222d;
+    --tv-subtle-bg: #171b26;
+    --tv-hover-bg: #2a2e39;
+    --tv-active-bg: rgba(41, 98, 255, 0.2);
+    --tv-active-fg: #5b9cf6;
+    --tv-border: #2a2e39;
+    --tv-border-strong: #363a45;
+    --tv-text: #d1d4dc;
+    --tv-text-muted: #787b86;
+    --tv-shadow: 0 10px 30px rgba(0, 0, 0, 0.52);
+  }
+
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  background-color: var(--tv-frame-bg);
+  color: var(--tv-text);
+  font-size: 13px;
+}
+
+/* Shift Vela's top indicator legend down so our TradingView OHLCV status line never collides */
+.tv-chart-cell-canvas [data-vela-pane-at-top] {
+  transform: translateY(28px);
+}
+
+/* ══ 1. Electron Frameless Desktop Titlebar + Tab Strip ═══════════════════ */
+.tv-titlebar {
+  height: 34px;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  background: var(--tv-frame-bg);
+  border-bottom: 1px solid var(--tv-border);
+  -webkit-app-region: drag;
+  position: relative;
+  z-index: 200;
+
+  .tv-titlebar-left {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding-left: 8px;
+    gap: 4px;
+    -webkit-app-region: no-drag;
+  }
+
+  .tv-brand-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+    height: 26px;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--tv-text);
+    cursor: pointer;
+    -webkit-app-region: no-drag;
+    &:hover {
+      background: var(--tv-hover-bg);
+    }
+    .tv-brand-logo {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      background: linear-gradient(135deg, #2962ff 0%, #00bcd4 100%);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 11px;
+    }
+    .tv-version-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: var(--tv-active-bg);
+      color: var(--tv-active-fg);
+    }
+  }
+
+  .tv-app-menu-btn {
+    width: 28px;
+    height: 26px;
+    border: none;
+    background: transparent;
+    color: var(--tv-text-muted);
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    &:hover {
+      background: var(--tv-hover-bg);
+      color: var(--tv-text);
+    }
+  }
+
+  .tv-tabs-strip {
+    display: flex;
+    align-items: flex-end;
+    height: 100%;
+    gap: 2px;
+    padding-left: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-app-region: no-drag;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .tv-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 29px;
+    padding: 0 10px 0 12px;
+    background: transparent;
+    color: var(--tv-text-muted);
+    border-radius: 6px 6px 0 0;
+    font-size: 12px;
+    cursor: pointer;
+    position: relative;
+    border: 1px solid transparent;
+    border-bottom: none;
+    transition: background 0.12s ease, color 0.12s ease;
+    max-width: 220px;
+    white-space: nowrap;
+
+    &:hover {
+      background: var(--tv-subtle-bg);
+      color: var(--tv-text);
+      .tv-tab-close {
+        opacity: 1;
+      }
+    }
+
+    &.active {
+      background: var(--tv-bg);
+      color: var(--tv-text);
+      border-color: var(--tv-border);
+      font-weight: 600;
+      &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 8px;
+        right: 8px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--tv-accent);
+      }
+      .tv-tab-close {
+        opacity: 0.8;
+      }
+    }
+
+    .tv-tab-ticker {
+      font-weight: 600;
+    }
+    .tv-tab-tf {
+      font-size: 11px;
+      color: var(--tv-text-muted);
+    }
+    .tv-tab-price {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      &.up { color: var(--tv-up); }
+      &.down { color: var(--tv-down); }
+    }
+    .tv-tab-close {
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      border-radius: 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.7;
+      cursor: pointer;
+      color: var(--tv-text-muted);
+      -webkit-app-region: no-drag;
+      &:hover {
+        opacity: 1;
+        background: var(--tv-hover-bg);
+        color: var(--tv-text);
+      }
+    }
+  }
+
+  .tv-new-tab-btn {
+    align-self: center;
+    width: 26px;
+    height: 26px;
+    margin-left: 3px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--tv-text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-app-region: no-drag;
+    &:hover {
+      background: var(--tv-hover-bg);
+      color: var(--tv-text);
+    }
+  }
+
+  .tv-titlebar-drag-spacer {
+    flex: 1;
+    height: 100%;
+  }
+
+  .tv-window-controls {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    flex-shrink: 0;
+    -webkit-app-region: no-drag;
+
+    .tv-win-btn {
+      width: 46px;
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: var(--tv-text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      -webkit-app-region: no-drag;
+      transition: background 0.1s ease, color 0.1s ease;
+
+      &:hover {
+        background: var(--tv-hover-bg);
+        color: var(--tv-text);
+      }
+      &.close:hover {
+        background: #e81123;
+        color: #ffffff;
+      }
+    }
+  }
+}
+
+/* ══ 2. Top Header Toolbar (KLineChart Pro PeriodBar -> TradingView Parity) ═ */
+.klinecharts-pro-period-bar {
+  height: 38px;
+  min-height: 38px;
+  width: 100%;
+  background: var(--tv-bg);
+  border-bottom: 1px solid var(--tv-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  gap: 2px;
+  position: relative;
+  z-index: 120;
+
+  .tv-topbar-left {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .tv-topbar-right {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    gap: 2px;
+    flex-shrink: 0;
+    padding-left: 4px;
+    background: var(--tv-bg);
+  }
+
+  .tv-divider {
+    width: 1px;
+    height: 20px;
+    background: var(--tv-border);
+    margin: 0 4px;
+    flex-shrink: 0;
+  }
+
+  .tv-tb-btn {
+    height: 28px;
+    padding: 0 8px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--tv-text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    position: relative;
+    transition: background 0.12s ease, color 0.12s ease;
+
+    svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      background: var(--tv-hover-bg);
+    }
+
+    &.active,
+    &.selected {
+      background: var(--tv-active-bg);
+      color: var(--tv-active-fg);
+    }
+
+    &.icon-only {
+      padding: 0;
+      width: 30px;
+      justify-content: center;
+    }
+
+    &.symbol-btn {
+      font-weight: 700;
+      font-size: 13.5px;
+      padding: 0 10px;
+      gap: 6px;
+      .tv-sym-avatar {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--tv-accent);
+        color: #fff;
+        font-size: 10px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .tv-sym-exchange {
+        font-size: 10px;
+        font-weight: 600;
+        padding: 1px 4px;
+        border-radius: 3px;
+        background: var(--tv-hover-bg);
+        color: var(--tv-text-muted);
+      }
+    }
+
+    &.period-chip {
+      padding: 0 7px;
+      font-size: 12.5px;
+      min-width: 28px;
+      justify-content: center;
+    }
+
+    &.primary-cta {
+      background: var(--tv-accent);
+      color: #ffffff;
+      font-weight: 600;
+      padding: 0 12px;
+      margin-left: 4px;
+      &:hover {
+        background: var(--tv-accent-hover);
+      }
+    }
+  }
+
+  .tv-badge-count {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 0 5px;
+    height: 16px;
+    border-radius: 8px;
+    background: var(--tv-active-bg);
+    color: var(--tv-active-fg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* Never truncate topbar labels mid-word ("Indicators" -> "Ir") */
+.klinecharts-pro-period-bar .tv-tb-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 1180px) {
+  .klinecharts-pro-period-bar .lbl-collapse {
+    display: none;
+  }
+  .tv-bottom-range-bar .vela-credit {
+    display: none;
+  }
+}
+
+/* Responsive favorite timeframe chips: keep Indicators / Alert / Replay / Undo / Redo always visible.
+   Hidden timeframes stay reachable through the "All Timeframes" dropdown. */
+@media (max-width: 1600px) {
+  .klinecharts-pro-period-bar .period-chip:not(.selected):is([data-tf='1m'], [data-tf='5m'], [data-tf='15m'], [data-tf='1M']) {
+    display: none;
+  }
+  .klinecharts-pro-period-bar .tv-sym-exchange {
+    display: none;
+  }
+}
+@media (max-width: 1280px) {
+  .klinecharts-pro-period-bar .period-chip:not(.selected):is([data-tf='1H'], [data-tf='1W']) {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .klinecharts-pro-period-bar .period-chip:not(.selected):is([data-tf='4H']) {
+    display: none;
+  }
+  .klinecharts-pro-period-bar [title='Compare or Add Symbol'] {
+    display: none;
+  }
+}
+
+/* Dropdown Popover shared across Topbar & Titlebar */
+.tv-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 196px;
+  background: var(--tv-elevated-bg);
+  border: 1px solid var(--tv-border-strong);
+  border-radius: 6px;
+  box-shadow: var(--tv-shadow);
+  padding: 6px 0;
+  z-index: 300;
+  color: var(--tv-text);
+
+  &.align-right {
+    left: auto;
+    right: 0;
+  }
+
+  .tv-menu-section {
+    padding: 4px 12px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--tv-text-muted);
+  }
+
+  .tv-menu-sep {
+    height: 1px;
+    background: var(--tv-border);
+    margin: 5px 0;
+  }
+
+  .tv-menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--tv-text);
+    white-space: nowrap;
+
+    .tv-menu-item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tv-menu-shortcut {
+      font-size: 11px;
+      color: var(--tv-text-muted);
+    }
+
+    &:hover {
+      background: var(--tv-hover-bg);
+    }
+
+    &.selected {
+      background: var(--tv-active-bg);
+      color: var(--tv-active-fg);
+      font-weight: 600;
+    }
+  }
+}
+
+/* ══ 3. Main Workspace Body (Left DrawingBar + Center Area + Right Dock) ════ */
+.tv-workspace-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  background: var(--tv-frame-bg);
+  gap: 0;
+}
+
+/* Ported KLineChart Pro DrawingBar -> TradingView Left Rail */
+.klinecharts-pro-drawing-bar {
+  width: 52px;
+  min-width: 52px;
+  height: 100%;
+  background: var(--tv-bg);
+  border-right: 1px solid var(--tv-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0;
+  gap: 2px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  position: relative;
+  z-index: 100;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  .item {
+    position: relative;
+    width: 100%;
+    height: 31px;
+    min-height: 31px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--tv-text);
+    fill: var(--tv-text);
+    stroke: var(--tv-text);
+
+    .tool-btn {
+      width: 34px;
+      height: 31px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: inherit;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+
+      .icon-overlay {
+        width: 23px;
+        height: 23px;
+        fill: currentColor;
+      }
+
+      &:hover {
+        background: var(--tv-hover-bg);
+      }
+
+      &.selected {
+        background: var(--tv-active-bg);
+        color: var(--tv-active-fg);
+        fill: var(--tv-active-fg);
+        stroke: var(--tv-active-fg);
+      }
+    }
+
+    .icon-arrow {
+      position: absolute;
+      right: 1px;
+      top: 4px;
+      width: 10px;
+      height: 23px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      border-radius: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      cursor: pointer;
+      color: var(--tv-text-muted);
+      transition: opacity 0.12s ease, background 0.12s ease;
+
+      svg {
+        width: 4px;
+        height: 6px;
+        fill: currentColor;
+        &.rotate {
+          transform: rotate(180deg);
+        }
+      }
+
+      &:hover {
+        background: var(--tv-hover-bg);
+        color: var(--tv-text);
+      }
+    }
+
+    &:hover .icon-arrow {
+      opacity: 1;
+    }
+
+    .drawing-flyout {
+      position: absolute;
+      top: 0;
+      left: calc(100% + 4px);
+      min-width: 230px;
+      max-height: 400px;
+      overflow-y: auto;
+      background: var(--tv-elevated-bg);
+      border: 1px solid var(--tv-border-strong);
+      border-radius: 6px;
+      box-shadow: var(--tv-shadow);
+      padding: 6px 0;
+      z-index: 260;
+
+      .flyout-header {
+        padding: 4px 14px 6px;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--tv-text-muted);
+      }
+
+      .flyout-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 14px;
+        cursor: pointer;
+        font-size: 13px;
+        color: var(--tv-text);
+
+        .flyout-row-left {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          .icon-overlay {
+            width: 22px;
+            height: 22px;
+            fill: currentColor;
+          }
+        }
+
+        .flyout-shortcut {
+          font-size: 11px;
+          color: var(--tv-text-muted);
+          margin-left: 16px;
+        }
+
+        &:hover {
+          background: var(--tv-hover-bg);
+        }
+
+        &.selected {
+          background: var(--tv-active-bg);
+          color: var(--tv-active-fg);
+        }
+      }
+    }
+  }
+
+  .split-line {
+    width: 30px;
+    height: 1px;
+    background: var(--tv-border);
+    margin: 4px 0;
+    flex-shrink: 0;
+  }
+}
+
+/* ══ 4. Center Column (Chart Split Grid + Range Bar + Bottom Pine Dock) ═════ */
+.tv-center-column {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--tv-bg);
+}
+
+.tv-chart-grid {
+  flex: 1;
+  min-height: 180px;
+  display: grid;
+  gap: 2px;
+  background: var(--tv-border);
+  position: relative;
+
+  &.layout-1 {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+  }
+  &.layout-2v {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr;
+  }
+  &.layout-2h {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+  &.layout-3r {
+    grid-template-columns: 1.35fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    .tv-chart-cell:first-child {
+      grid-row: 1 / span 2;
+    }
+  }
+  &.layout-4 {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+}
+
+.tv-chart-cell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: var(--tv-pane-bg);
+  overflow: hidden;
+
+  &.multi-active {
+    outline: 2px solid var(--tv-accent);
+    outline-offset: -2px;
+    z-index: 3;
+  }
+
+  .tv-chart-cell-canvas {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* In-Chart TradingView Top-Left OHLCV Status Line */
+.tv-ohlcv-statusline {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  right: 78px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  pointer-events: none;
+  overflow: hidden;
+  white-space: nowrap;
+
+  .tv-sl-chip {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border: none;
+    font-family: inherit;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--tv-bg) 72%, transparent);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--tv-bg);
+      box-shadow: inset 0 0 0 1px var(--tv-border);
+    }
+
+    .tv-sl-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--tv-text);
+    }
+    .tv-sl-dot-sep {
+      color: var(--tv-text-muted);
+    }
+    .tv-sl-meta {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--tv-text-muted);
+    }
+    .tv-sl-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--tv-up);
+      box-shadow: 0 0 6px var(--tv-up);
+    }
+  }
+
+  .tv-sl-values {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--tv-bg) 65%, transparent);
+
+    .lbl {
+      color: var(--tv-text-muted);
+      margin-right: 1px;
+    }
+    .val {
+      font-weight: 500;
+      &.up { color: var(--tv-up); }
+      &.down { color: var(--tv-down); }
+    }
+  }
+}
+
+/* Floating Bar Replay Transport Bar */
+.tv-replay-bar {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: var(--tv-elevated-bg);
+  border: 1px solid var(--tv-border-strong);
+  border-radius: 8px;
+  box-shadow: var(--tv-shadow);
+
+  .replay-pill {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--tv-active-fg);
+    background: var(--tv-active-bg);
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+
+  button {
+    height: 28px;
+    padding: 0 8px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--tv-text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    &:hover {
+      background: var(--tv-hover-bg);
+    }
+    &.primary {
+      background: var(--tv-accent);
+      color: #fff;
+    }
+  }
+}
+
+/* ══ 5. Bottom Range / Timezone / Scale Bar ═════════════════════════════════ */
+.tv-bottom-range-bar {
+  height: 30px;
+  min-height: 30px;
+  background: var(--tv-bg);
+  border-top: 1px solid var(--tv-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  font-size: 11.5px;
+  gap: 6px;
+  overflow: hidden;
+
+  .range-left {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+  }
+
+  .range-right {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .range-btn {
+    height: 22px;
+    padding: 0 6px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--tv-text-muted);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+
+    &:hover {
+      background: var(--tv-hover-bg);
+      color: var(--tv-text);
+    }
+    &.active {
+      color: var(--tv-active-fg);
+      background: var(--tv-active-bg);
+      font-weight: 600;
+    }
+  }
+
+  .bar-sep {
+    width: 1px;
+    height: 14px;
+    background: var(--tv-border);
+    margin: 0 4px;
+    flex-shrink: 0;
+  }
+
+  .vela-credit {
+    color: var(--tv-text-muted);
+    font-size: 11px;
+    cursor: pointer;
+    text-decoration: none;
+    padding: 2px 5px;
+    border-radius: 3px;
+    white-space: nowrap;
+    &:hover {
+      color: var(--tv-text);
+      background: var(--tv-hover-bg);
+    }
+  }
+
+  .dns-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--tv-up);
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--tv-up-bg);
+    white-space: nowrap;
+    .dns-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--tv-up);
+    }
+  }
+}
+
+/* ══ 6. Bottom Dock (Pine Script® Editor & Strategy Tester) ═════════════════ */
+.tv-bottom-dock {
+  background: var(--tv-bg);
+  border-top: 1px solid var(--tv-border);
+  display: flex;
+  flex-direction: column;
+
+  .tv-bottom-tabs {
+    height: 30px;
+    min-height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    background: var(--tv-subtle-bg);
+    border-bottom: 1px solid var(--tv-border);
+
+    .tabs-left,
+    .tabs-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .dock-tab {
+      height: 24px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--tv-text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+
+      &:hover {
+        color: var(--tv-text);
+        background: var(--tv-hover-bg);
+      }
+      &.active {
+        color: var(--tv-active-fg);
+        background: var(--tv-active-bg);
+      }
+    }
+  }
+
+  .tv-bottom-panel-content {
+    height: 235px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+}
+
+/* Pine Editor Styles */
+.tv-pine-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--tv-bg);
+
+  .pine-toolbar {
+    height: 34px;
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--tv-border);
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+
+    .pine-toolbar-left,
+    .pine-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    select.pine-template-select {
+      height: 26px;
+      max-width: 195px;
+      padding: 0 6px;
+      border-radius: 4px;
+      border: 1px solid var(--tv-border-strong);
+      background: var(--tv-elevated-bg);
+      color: var(--tv-text);
+      font-size: 11.5px;
+      outline: none;
+    }
+
+    .pine-btn {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 4px;
+      border: 1px solid var(--tv-border);
+      background: var(--tv-subtle-bg);
+      color: var(--tv-text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+
+      &:hover {
+        background: var(--tv-hover-bg);
+      }
+
+      &.run {
+        background: var(--tv-accent);
+        border-color: var(--tv-accent);
+        color: #fff;
+        &:hover {
+          background: var(--tv-accent-hover);
+        }
+      }
+    }
+  }
+
+  .pine-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(170px, 1fr);
+
+    .pine-code-wrap {
+      display: flex;
+      height: 100%;
+      overflow: hidden;
+      background: var(--tv-bg);
+
+      textarea.pine-textarea {
+        width: 100%;
+        height: 100%;
+        resize: none;
+        border: none;
+        outline: none;
+        padding: 10px 14px;
+        background: var(--tv-bg);
+        color: var(--tv-text);
+        font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+        font-size: 12.5px;
+        line-height: 1.55;
+        user-select: text;
+      }
+    }
+
+    .pine-console {
+      border-left: 1px solid var(--tv-border);
+      background: var(--tv-subtle-bg);
+      padding: 8px 10px;
+      overflow-y: auto;
+      font-family: Consolas, monospace;
+      font-size: 11.5px;
+
+      .console-title {
+        font-weight: 700;
+        color: var(--tv-text-muted);
+        margin-bottom: 6px;
+        text-transform: uppercase;
+        font-size: 10.5px;
+      }
+
+      .console-line {
+        padding: 3px 0;
+        line-height: 1.4;
+        word-break: break-word;
+        &.ok { color: var(--tv-up); }
+        &.err { color: var(--tv-down); }
+        &.info { color: var(--tv-text-muted); }
+      }
+    }
+  }
+}
+
+/* Strategy Tester Styles */
+.tv-strategy-tester {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+
+  .st-metrics-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--tv-border);
+    background: var(--tv-subtle-bg);
+
+    .st-card {
+      padding: 6px 10px;
+      border-radius: 5px;
+      background: var(--tv-bg);
+      border: 1px solid var(--tv-border);
+
+      .st-label {
+        font-size: 11px;
+        color: var(--tv-text-muted);
+      }
+      .st-val {
+        margin-top: 2px;
+        font-size: 14px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        &.pos { color: var(--tv-up); }
+        &.neg { color: var(--tv-down); }
+      }
+    }
+  }
+
+  .st-trades-wrap {
+    flex: 1;
+    overflow-y: auto;
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      th {
+        position: sticky;
+        top: 0;
+        background: var(--tv-elevated-bg);
+        color: var(--tv-text-muted);
+        text-align: left;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-bottom: 1px solid var(--tv-border);
+      }
+      td {
+        padding: 6px 12px;
+        border-bottom: 1px solid var(--tv-border);
+      }
+      tr:hover td {
+        background: var(--tv-hover-bg);
+      }
+    }
+  }
+}
+
+/* ══ 7. Right Sidebar Dock + Rail (Watchlist, Object Tree, Data Window) ═════ */
+.tv-right-panel {
+  width: 288px;
+  min-width: 288px;
+  height: 100%;
+  background: var(--tv-bg);
+  border-left: 1px solid var(--tv-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  .tv-panel-header {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--tv-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 13px;
+
+    .panel-hdr-btn {
+      width: 26px;
+      height: 26px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--tv-text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      &:hover {
+        background: var(--tv-hover-bg);
+        color: var(--tv-text);
+      }
+    }
+  }
+
+  .tv-watchlist-table-head {
+    display: grid;
+    grid-template-columns: 1.2fr 0.9fr 0.8fr 0.85fr;
+    padding: 5px 10px;
+    font-size: 11px;
+    color: var(--tv-text-muted);
+    border-bottom: 1px solid var(--tv-border);
+  }
+
+  .tv-watchlist-list {
+    flex: 1;
+    overflow-y: auto;
+
+    .wl-group-label {
+      padding: 6px 10px 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--tv-text-muted);
+      background: var(--tv-subtle-bg);
+      border-bottom: 1px solid var(--tv-border);
+    }
+
+    .wl-row {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr 0.8fr 0.85fr;
+      align-items: center;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+      border-bottom: 1px solid color-mix(in srgb, var(--tv-border) 45%, transparent);
+      font-variant-numeric: tabular-nums;
+
+      &:hover {
+        background: var(--tv-hover-bg);
+      }
+      &.selected {
+        background: var(--tv-active-bg);
+      }
+
+      .wl-sym {
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .wl-num {
+        text-align: right;
+      }
+      .up { color: var(--tv-up); }
+      .down { color: var(--tv-down); }
+    }
+  }
+
+  .tv-symbol-detail-card {
+    border-top: 1px solid var(--tv-border);
+    padding: 10px 12px;
+    background: var(--tv-subtle-bg);
+
+    .sd-name {
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .sd-sub {
+      font-size: 11px;
+      color: var(--tv-text-muted);
+      margin-top: 2px;
+    }
+    .sd-price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-top: 8px;
+      font-variant-numeric: tabular-nums;
+      .sd-big {
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .sd-chg {
+        font-size: 12.5px;
+        font-weight: 600;
+        &.up { color: var(--tv-up); }
+        &.down { color: var(--tv-down); }
+      }
+    }
+    .sd-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 11.5px;
+      .sd-stat {
+        display: flex;
+        justify-content: space-between;
+        color: var(--tv-text-muted);
+        b { color: var(--tv-text); font-weight: 600; }
+      }
+    }
+  }
+
+  .tv-tree-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 0;
+
+    .tree-section {
+      padding: 6px 12px 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--tv-text-muted);
+    }
+
+    .tree-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      &:hover {
+        background: var(--tv-hover-bg);
+      }
+      .tree-actions {
+        display: flex;
+        gap: 4px;
+        button {
+          border: none;
+          background: transparent;
+          color: var(--tv-text-muted);
+          cursor: pointer;
+          padding: 2px 5px;
+          border-radius: 3px;
+          &:hover {
+            background: var(--tv-border);
+            color: var(--tv-text);
+          }
+        }
+      }
+    }
+  }
+}
+
+.tv-right-rail {
+  width: 44px;
+  min-width: 44px;
+  height: 100%;
+  background: var(--tv-bg);
+  border-left: 1px solid var(--tv-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  z-index: 100;
+
+  .rail-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .rail-btn {
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--tv-text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    &:hover {
+      background: var(--tv-hover-bg);
+      color: var(--tv-text);
+    }
+
+    &.active {
+      background: var(--tv-active-bg);
+      color: var(--tv-active-fg);
+    }
+  }
+}
+
+/* ══ 8. Ported KLineChart Pro Modal Upgrades (TradingView Dialog Polish) ════ */
+.klinecharts-pro-modal {
+  position: fixed !important;
+  inset: 0 !important;
+  background-color: rgba(8, 11, 18, 0.62) !important;
+  backdrop-filter: blur(2px);
+  z-index: 500 !important;
+
+  .inner {
+    background-color: var(--tv-elevated-bg) !important;
+    border: 1px solid var(--tv-border-strong);
+    border-radius: 8px !important;
+    box-shadow: var(--tv-shadow) !important;
+    overflow: hidden;
+
+    .title-container {
+      height: 48px !important;
+      padding: 0 14px 0 20px !important;
+      font-size: 16px !important;
+      font-weight: 700 !important;
+      border-bottom: 1px solid var(--tv-border) !important;
+
+      .modal-close-btn {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: none;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--tv-text-muted);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.12s ease, color 0.12s ease;
+
+        &:hover {
+          background: var(--tv-hover-bg);
+          color: var(--tv-text);
+        }
+      }
+    }
+
+    .content-container {
+      padding: 14px 20px !important;
+    }
+
+    .button-container {
+      padding: 12px 20px 16px !important;
+      border-top: 1px solid var(--tv-border);
+    }
+  }
+}
+
+/* Symbol Search & Indicator Modal Extras */
+.tv-modal-filter-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+
+  .filter-pill {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 13px;
+    border: 1px solid var(--tv-border);
+    background: var(--tv-subtle-bg);
+    color: var(--tv-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--tv-text);
+      background: var(--tv-hover-bg);
+    }
+    &.active {
+      background: var(--tv-accent);
+      border-color: var(--tv-accent);
+      color: #ffffff;
+    }
+  }
+}
+
+.tv-modal-scroll-list {
+  max-height: 360px;
+  overflow-y: auto;
+  margin: 0 -20px;
+
+  .tv-sym-row,
+  .tv-ind-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 20px;
+    cursor: pointer;
+    border-bottom: 1px solid color-mix(in srgb, var(--tv-border) 50%, transparent);
+
+    &:hover {
+      background: var(--tv-hover-bg);
+    }
+
+    .row-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      .sym-badge {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--tv-active-bg);
+        color: var(--tv-active-fg);
+        font-weight: 800;
+        font-size: 11px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .sym-ticker {
+        font-weight: 700;
+        font-size: 13.5px;
+      }
+      .sym-desc {
+        color: var(--tv-text-muted);
+        font-size: 12px;
+      }
+    }
+
+    .row-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--tv-text-muted);
+      .venue-tag {
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: var(--tv-subtle-bg);
+        border: 1px solid var(--tv-border);
+        font-weight: 700;
+      }
+    }
+  }
+}
+
+.tv-settings-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  row-gap: 14px;
+  column-gap: 16px;
+  padding: 6px 0;
+  font-size: 13px;
+}
+
+.tv-toast {
+  position: fixed;
+  bottom: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--tv-elevated-bg);
+  color: var(--tv-text);
+  border: 1px solid var(--tv-border-strong);
+  box-shadow: var(--tv-shadow);
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  z-index: 900;
+}
