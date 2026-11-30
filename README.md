@@ -1,4 +1,18 @@
 # TradingVela Desktop v1.2
+## Download Gratis (v1.2.0)
+<p>
+  <a href="https://github.com/keinzwei/TradingVela/releases/download/v1.2.0/TradingVela-1.2.0.exe">
+    <img src="https://img.shields.io/badge/Download_Windows_64--bit-TradingVela--1.2.0.exe-2962ff?style=for-the-badge&logo=windows" alt="Download Windows (.exe)" />
+  </a>
+  <a href="https://github.com/keinzwei/TradingVela/releases/latest">
+    <img src="https://img.shields.io/badge/GitHub-Releases_v1.2.0-181717?style=for-the-badge&logo=github" alt="GitHub Releases v1.2.0" />
+  </a>
+</p>
+
+> Klik tombol biru di atas untuk langsung mengunduh **`TradingVela-1.2.0.exe`** (portable 64-bit, tanpa instalasi).
+### Tampilan TradingVela v1.2 (Light & Dark Mode)
+<img width="1917" height="1138" alt="b7b1ac41-042c-488c-8b62-5c2d7881ad5d" src="https://github.com/user-attachments/assets/d9526f19-2259-485d-b377-9c58b0d78592" />
+<img width="1917" height="1131" alt="699ce9c9-f84e-48ef-b4f5-051147041add" src="https://github.com/user-attachments/assets/749be254-90e4-450b-a3af-92fdc7677c00" />
 
 Aplikasi desktop trading berbasis **Electron + Chromium** yang mem-porting antarmuka **KLineChart Pro (SolidJS + LESS)** menjadi tampilan setara **TradingView Desktop**, ditenagai oleh engine **Vela™ WebGL2 (`@luxalgo/vela`)**, runtime **PineTS (`@luxalgo/vela-pinets` + `pinets`)**, dan **OpenBB Multi-Source Real-Time Engine**.
 
