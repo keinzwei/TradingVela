@@ -1,8 +1,48 @@
 import type { DrawingsDocument, DrawingTypeKey, SnapMode, StrategyTrade } from '@luxalgo/vela';
 
+export type OpenBBProviderKey = 'yfinance' | 'cboe' | 'fmp' | 'polygon' | 'tiingo' | 'alpha_vantage';
+export type OpenBBConsensusMode = 'median' | 'freshest' | 'priority';
+
+export interface OpenBBConfig {
+  baseUrl: string;
+  providers: OpenBBProviderKey[];
+  consensusMode: OpenBBConsensusMode;
+  pollIntervalMs: number;
+  autoStartLocal: boolean;
+  enableDirectFallback: boolean;
+}
+
+export interface OpenBBSourceQuote {
+  provider: string;
+  price: number;
+  open?: number;
+  high?: number;
+  low?: number;
+  volume?: number;
+  latencyMs: number;
+  via: 'openbb' | 'direct';
+  timestamp: number;
+}
+
+export interface OpenBBFeedTelemetry {
+  ticker: string;
+  mode: 'openbb-multi' | 'openbb-hybrid' | 'direct-fallback';
+  consensusPrice: number | null;
+  activeSources: OpenBBSourceQuote[];
+  attemptedCount: number;
+  spreadPct: number;
+  updatedAt: number;
+  openbbOnline: boolean;
+}
+
+export interface VisibleTimeRange {
+  from: number;
+  to: number;
+}
+
 export interface SymbolInfo {
   ticker: string;
-  /** Full Vela symbol string, e.g. 'global:XAUUSD', 'binance:BTCUSDT', 'hyperliquid:BTC' */
+  /** Full Vela symbol string, e.g. 'openbb:AAPL', 'openbb:XAUUSD', 'binance:BTCUSDT', 'hyperliquid:BTC' */
   velaSymbol: string;
   name?: string;
   shortName?: string;
@@ -120,6 +160,7 @@ export interface AlertItem {
 export interface PersistedIndicatorSpec {
   kind: 'native' | 'pine';
   nativeType?: string;
+  inputs?: Record<string, string | number | boolean>;
   source?: string;
   visible: boolean;
 }
@@ -136,12 +177,15 @@ export interface PersistedCellState {
     currentPriceLine: boolean;
     countdown: boolean;
   };
+  visibleRange?: VisibleTimeRange | null;
+  rendererConfig?: Record<string, unknown> | null;
   drawings: DrawingsDocument | null;
   indicators: PersistedIndicatorSpec[];
 }
 
 export interface PersistedWorkspaceLayout {
-  version: '1.1';
+  version: '1.2';
+  schemaRevision: number;
   savedAt: number;
   theme: 'dark' | 'light';
   timezone: string;
@@ -158,4 +202,5 @@ export interface PersistedWorkspaceLayout {
   pineCode: string;
   alerts: AlertItem[];
   cells: Record<number, PersistedCellState>;
+  openbbConfig?: OpenBBConfig;
 }

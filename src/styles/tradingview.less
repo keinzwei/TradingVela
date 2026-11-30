@@ -118,7 +118,8 @@ button svg,
   align-items: center;
   background: var(--tv-frame-bg);
   border-bottom: 1px solid var(--tv-border);
-  -webkit-app-region: drag;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
   position: relative;
   z-index: 200;
 
@@ -307,6 +308,9 @@ button svg,
   .tv-titlebar-drag-spacer {
     flex: 1;
     height: 100%;
+    min-width: 24px;
+    -webkit-app-region: drag;
+    app-region: drag;
   }
 
   .tv-window-controls {
@@ -1551,10 +1555,18 @@ button svg,
 /* ══ 8. Ported KLineChart Pro Modal Upgrades (TradingView Dialog Polish) ════ */
 .klinecharts-pro-modal {
   position: fixed !important;
-  inset: 0 !important;
+  top: 34px !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: calc(100vh - 34px) !important;
+  padding: 14px !important;
   background-color: rgba(8, 11, 18, 0.62) !important;
   backdrop-filter: blur(2px);
   z-index: 500 !important;
+  -webkit-app-region: no-drag !important;
+  app-region: no-drag !important;
 
   .inner {
     background-color: var(--tv-elevated-bg) !important;
@@ -1562,42 +1574,61 @@ button svg,
     border-radius: 8px !important;
     box-shadow: var(--tv-shadow) !important;
     overflow: hidden;
+    max-height: calc(100vh - 64px) !important;
+    display: flex;
+    flex-direction: column;
+    -webkit-app-region: no-drag !important;
+    app-region: no-drag !important;
 
     .title-container {
-      height: 48px !important;
-      padding: 0 14px 0 20px !important;
+      height: 50px !important;
+      min-height: 50px !important;
+      padding: 0 10px 0 20px !important;
       font-size: 16px !important;
       font-weight: 700 !important;
       border-bottom: 1px solid var(--tv-border) !important;
+      -webkit-app-region: no-drag !important;
+      app-region: no-drag !important;
 
       .modal-close-btn {
-        width: 32px;
-        height: 32px;
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        min-height: 36px;
         padding: 0;
         border: none;
-        border-radius: 5px;
+        border-radius: 6px;
         background: transparent;
         color: var(--tv-text-muted);
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
+        flex-shrink: 0;
+        position: relative;
+        z-index: 10;
+        -webkit-app-region: no-drag !important;
+        app-region: no-drag !important;
         transition: background 0.12s ease, color 0.12s ease;
 
         &:hover {
-          background: var(--tv-hover-bg);
-          color: var(--tv-text);
+          background: rgba(242, 54, 69, 0.16);
+          color: var(--tv-down);
         }
       }
     }
 
     .content-container {
       padding: 14px 20px !important;
+      overflow-y: auto;
+      flex: 1;
+      min-height: 0;
     }
 
     .button-container {
       padding: 12px 20px 16px !important;
       border-top: 1px solid var(--tv-border);
+      flex-shrink: 0;
     }
   }
 }
@@ -1718,4 +1749,236 @@ button svg,
   font-size: 12.5px;
   font-weight: 600;
   z-index: 900;
+}
+
+/* ══ 9. OpenBB Multi-Source Badge & Settings Modal (v1.2) ═══════════════════ */
+.tv-bottom-range-bar .openbb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 7px;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+  transition: filter 0.12s ease;
+
+  &.online {
+    color: var(--tv-up);
+    background: var(--tv-up-bg);
+    .openbb-dot {
+      background: var(--tv-up);
+    }
+  }
+
+  &.fallback {
+    color: var(--tv-active-fg);
+    background: var(--tv-active-bg);
+    .openbb-dot {
+      background: var(--tv-active-fg);
+    }
+  }
+
+  &:hover {
+    filter: brightness(1.15);
+  }
+
+  .openbb-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+}
+
+.tv-openbb-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 12.5px;
+
+  .openbb-status-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: var(--tv-subtle-bg);
+    border: 1px solid var(--tv-border);
+
+    .openbb-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--tv-active-fg);
+      flex-shrink: 0;
+    }
+
+    &.online .openbb-dot {
+      background: var(--tv-up);
+      box-shadow: 0 0 6px var(--tv-up);
+    }
+
+    .openbb-status-text {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      span {
+        font-size: 11.5px;
+        color: var(--tv-text-muted);
+      }
+    }
+
+    .openbb-status-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+  }
+
+  .openbb-btn {
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 4px;
+    border: 1px solid var(--tv-border-strong);
+    background: var(--tv-bg);
+    color: var(--tv-text);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    &:hover:not(:disabled) {
+      background: var(--tv-hover-bg);
+    }
+    &.primary {
+      background: var(--tv-accent);
+      border-color: var(--tv-accent);
+      color: #fff;
+      &:hover:not(:disabled) {
+        background: var(--tv-accent-hover);
+      }
+    }
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  }
+
+  .openbb-two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .openbb-field-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--tv-text-muted);
+    }
+  }
+
+  .openbb-input,
+  .openbb-select {
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 4px;
+    border: 1px solid var(--tv-border-strong);
+    background: var(--tv-bg);
+    color: var(--tv-text);
+    font-size: 12.5px;
+    outline: none;
+    &:focus {
+      border-color: var(--tv-accent);
+    }
+  }
+
+  .openbb-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--tv-text-muted);
+    margin-top: 2px;
+  }
+
+  .openbb-provider-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .openbb-provider-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--tv-border);
+    background: var(--tv-subtle-bg);
+    cursor: pointer;
+    &.active {
+      border-color: var(--tv-accent);
+      background: var(--tv-active-bg);
+    }
+    input {
+      margin-top: 2px;
+      cursor: pointer;
+    }
+    .prov-name {
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--tv-text);
+    }
+    .prov-note {
+      font-size: 11px;
+      color: var(--tv-text-muted);
+      margin-top: 2px;
+    }
+  }
+
+  .openbb-toggles-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    .openbb-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--tv-text);
+      font-size: 12px;
+    }
+  }
+
+  .openbb-telemetry-list {
+    border: 1px solid var(--tv-border);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--tv-bg);
+  }
+
+  .openbb-telemetry-row {
+    display: grid;
+    grid-template-columns: 1.4fr 0.8fr 1fr 0.6fr;
+    align-items: center;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    border-bottom: 1px solid var(--tv-border);
+    &:last-child {
+      border-bottom: none;
+    }
+    .tel-prov { font-weight: 600; }
+    .tel-via { color: var(--tv-text-muted); font-size: 11px; }
+    .tel-price { text-align: right; font-weight: 600; color: var(--tv-up); }
+    .tel-lat { text-align: right; color: var(--tv-text-muted); font-size: 11px; }
+  }
 }

@@ -2,7 +2,7 @@ import { Component, For, Show, createEffect, createSignal, onCleanup, onMount } 
 import type { VisibleRangePreset } from '@luxalgo/vela';
 import { PINE_TEMPLATES } from '../engine/pineTemplates';
 import type { DnsStatusInfo } from '../desktop';
-import type { StrategyReport } from '../types';
+import type { OpenBBFeedTelemetry, StrategyReport } from '../types';
 
 export type BottomTabType = 'pine' | 'strategy';
 
@@ -20,6 +20,7 @@ export interface BottomDockPanelProps {
   strategyReport: StrategyReport | null;
   timezone: string;
   dnsStatus: DnsStatusInfo | null;
+  openbbTelemetry: OpenBBFeedTelemetry;
   scaleState: {
     logScale: boolean;
     scaleMode: 'price' | 'percent';
@@ -33,6 +34,7 @@ export interface BottomDockPanelProps {
   onOpenPineFile: () => void;
   onSavePineFile: () => void;
   onRangePreset: (preset: VisibleRangePreset) => void;
+  onOpenBBBadgeClick: () => void;
   onTimezoneClick: () => void;
   onScaleToggle: (key: 'log' | 'percent' | 'auto') => void;
 }
@@ -85,9 +87,23 @@ const BottomDockPanel: Component<BottomDockPanelProps> = (props) => {
     onCleanup(() => clearInterval(timer));
   });
 
+  const openbbBadgeLabel = () => {
+    const t = props.openbbTelemetry;
+    const count = t.activeSources.length;
+    if (t.mode === 'openbb-multi') return `OpenBB (${count} src)`;
+    if (t.mode === 'openbb-hybrid') return `OpenBB Hybrid (${count})`;
+    return count > 0 ? `OpenBB Multi (${count})` : 'OpenBB';
+  };
+
+  const openbbTooltip = () => {
+    const t = props.openbbTelemetry;
+    const names = t.activeSources.map((s) => `${s.provider} (${s.latencyMs}ms)`).join(', ');
+    return `OpenBB Multi-Source Feed · ${t.openbbOnline ? 'OpenBB API Online' : 'Direct Multi-Source Fallback'}${names ? ` · Sources: ${names}` : ''} — Click to configure`;
+  };
+
   return (
     <>
-      {/* 1. TradingView Date-Range, Cloudflare 1.1.1.1 Status, Clock & Scale Mode Bar */}
+      {/* 1. TradingView Date-Range, OpenBB Multi-Source Status, DNS 1.1.1.1, Clock & Scale Mode Bar */}
       <div class="tv-bottom-range-bar">
         <div class="range-left">
           <For each={RANGE_PRESETS}>
@@ -107,6 +123,15 @@ const BottomDockPanel: Component<BottomDockPanelProps> = (props) => {
         </div>
 
         <div class="range-right">
+          <button
+            type="button"
+            class={`openbb-badge ${props.openbbTelemetry.openbbOnline ? 'online' : 'fallback'}`}
+            title={openbbTooltip()}
+            onClick={props.onOpenBBBadgeClick}
+          >
+            <span class="openbb-dot" />
+            {openbbBadgeLabel()}
+          </button>
           <span
             class="dns-badge"
             title={`Embedded Cloudflare 1.1.1.1 DNS-over-HTTPS (${props.dnsStatus?.mode ?? 'secure'}${props.dnsStatus?.colo ? ` · ${props.dnsStatus.colo}` : ''})`}

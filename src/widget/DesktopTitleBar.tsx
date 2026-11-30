@@ -11,6 +11,8 @@ export interface DesktopTitleBarProps {
   onToggleTheme: () => void;
   onOpenPineFile: () => void;
   onTakeScreenshot: () => void;
+  onSaveLayoutNow: () => void;
+  onOpenDataSettings: () => void;
   onResetDefaultLayout: () => void;
   onRequestAppClose: () => void;
 }
@@ -43,12 +45,12 @@ const DesktopTitleBar: Component<DesktopTitleBarProps> = (props) => {
         <button
           type="button"
           class="tv-brand-badge"
-          title="TradingVela Desktop v1.1 — Powered by Vela™ + PineTS"
+          title="TradingVela Desktop v1.2 — Powered by Vela™ + PineTS + OpenBB"
           onClick={() => setMenuOpen((v) => !v)}
         >
           <span class="tv-brand-logo">TV</span>
           <span>TradingVela</span>
-          <span class="tv-version-tag">v1.1</span>
+          <span class="tv-version-tag">v1.2</span>
         </button>
 
         <button
@@ -67,9 +69,9 @@ const DesktopTitleBar: Component<DesktopTitleBarProps> = (props) => {
             class="tv-dropdown-menu"
             style={{ position: 'fixed', top: '35px', left: '8px', 'z-index': '9999' }}
           >
-            <div class="tv-menu-section">TradingVela Desktop v1.1</div>
+            <div class="tv-menu-section">TradingVela Desktop v1.2</div>
             <div class="tv-menu-item" onClick={() => { props.onNewTab(); setMenuOpen(false); }}>
-              <span class="tv-menu-item-left">New Chart Tab (XAUUSD · 1D)</span>
+              <span class="tv-menu-item-left">New Chart Tab (AAPL · 1D)</span>
               <span class="tv-menu-shortcut">Ctrl+T</span>
             </div>
             <div class="tv-menu-item" onClick={() => { props.onOpenPineFile(); setMenuOpen(false); }}>
@@ -81,13 +83,20 @@ const DesktopTitleBar: Component<DesktopTitleBarProps> = (props) => {
               <span class="tv-menu-shortcut">Alt+S</span>
             </div>
             <div class="tv-menu-sep" />
+            <div class="tv-menu-item" onClick={() => { props.onOpenDataSettings(); setMenuOpen(false); }}>
+              <span class="tv-menu-item-left">OpenBB Multi-Source Data Settings…</span>
+            </div>
             <div class="tv-menu-item" onClick={() => { props.onToggleTheme(); setMenuOpen(false); }}>
               <span class="tv-menu-item-left">
                 Color Theme: {props.theme === 'dark' ? 'Dark (#131722)' : 'Light (#FFFFFF)'}
               </span>
             </div>
+            <div class="tv-menu-item" onClick={() => { props.onSaveLayoutNow(); setMenuOpen(false); }}>
+              <span class="tv-menu-item-left" style={{ color: 'var(--tv-up)', 'font-weight': '600' }}>Save Layout Now</span>
+              <span class="tv-menu-shortcut">Ctrl+S</span>
+            </div>
             <div class="tv-menu-item" onClick={() => { props.onResetDefaultLayout(); setMenuOpen(false); }}>
-              <span class="tv-menu-item-left">Reset Layout to Default (XAUUSD · 1D)</span>
+              <span class="tv-menu-item-left">Reset Layout to Default (AAPL · 1D)</span>
             </div>
             <div class="tv-menu-item" onClick={() => { void window.tradingVelaDesktop?.toggleFullScreen(); setMenuOpen(false); }}>
               <span class="tv-menu-item-left">Toggle Fullscreen</span>
@@ -134,6 +143,7 @@ const DesktopTitleBar: Component<DesktopTitleBarProps> = (props) => {
                     type="button"
                     class="tv-tab-close"
                     title="Close Tab"
+                    onPointerDown={(e) => e.stopPropagation()}
                     onClick={(e) => {
                       e.stopPropagation();
                       props.onCloseTab(tab.id);
@@ -160,6 +170,7 @@ const DesktopTitleBar: Component<DesktopTitleBarProps> = (props) => {
           type="button"
           class="tv-win-btn minimize"
           title="Minimize"
+          onPointerDown={(e) => e.stopPropagation()}
           onClick={() => {
             if (window.tradingVelaDesktop) {
               void window.tradingVelaDesktop.minimize();
@@ -174,6 +185,7 @@ const DesktopTitleBar: Component<DesktopTitleBarProps> = (props) => {
           type="button"
           class="tv-win-btn maximize"
           title={isMaximized() ? 'Restore Down' : 'Maximize'}
+          onPointerDown={(e) => e.stopPropagation()}
           onClick={async () => {
             if (window.tradingVelaDesktop) {
               const max = await window.tradingVelaDesktop.toggleMaximize();
@@ -198,6 +210,7 @@ const DesktopTitleBar: Component<DesktopTitleBarProps> = (props) => {
           type="button"
           class="tv-win-btn close"
           title="Save Layout & Close Application"
+          onPointerDown={(e) => e.stopPropagation()}
           onClick={() => props.onRequestAppClose()}
         >
           <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">

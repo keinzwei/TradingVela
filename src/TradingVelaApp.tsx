@@ -1,13 +1,14 @@
 import { Component, For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import type { IndicatorHandle, OHLCV } from '@luxalgo/vela';
 import { BINANCE_CURATED_SYMBOLS } from './engine/providers/BinanceVisionProvider';
-import { REAL_GLOBAL_INSTRUMENTS } from './engine/providers/RealMarketProvider';
+import { DEFAULT_OPENBB_CONFIG, OPENBB_GLOBAL_INSTRUMENTS } from './engine/providers/OpenBBMultiSourceProvider';
 import { PINE_TEMPLATES } from './engine/pineTemplates';
 import {
   DEFAULT_PERIOD,
   DEFAULT_PERIODS,
   DEFAULT_SYMBOL,
   VelaChartController,
+  sharedOpenBBProvider,
 } from './engine/VelaChartController';
 import type { DnsStatusInfo } from './desktop';
 import type {
@@ -18,6 +19,8 @@ import type {
   ChartTabState,
   DrawingToolbarState,
   MultiLayoutMode,
+  OpenBBConfig,
+  OpenBBFeedTelemetry,
   Period,
   PersistedCellState,
   PersistedWorkspaceLayout,
@@ -38,26 +41,28 @@ import SettingModal from './widget/SettingModal';
 import TimezoneModal from './widget/TimezoneModal';
 import ScreenshotModal from './widget/ScreenshotModal';
 import AlertModal from './widget/AlertModal';
+import OpenBBSettingsModal from './widget/OpenBBSettingsModal';
 
-const LOCAL_STORAGE_LAYOUT_KEY = 'tradingvela_workspace_layout_v1_1';
+const LOCAL_STORAGE_LAYOUT_KEY = 'tradingvela_workspace_layout_v1_2';
+const LAYOUT_SCHEMA_REVISION = 2;
 
 const CELL_FALLBACK_SYMBOLS: SymbolInfo[] = [
-  DEFAULT_SYMBOL, // XAUUSD (Default #1)
+  DEFAULT_SYMBOL, // AAPL (Default #1)
+  OPENBB_GLOBAL_INSTRUMENTS[0]!.info, // XAUUSD
   BINANCE_CURATED_SYMBOLS[0]!, // BTCUSDT
-  REAL_GLOBAL_INSTRUMENTS[3]!.info, // EURUSD
-  REAL_GLOBAL_INSTRUMENTS[9]!.info, // NAS100
+  OPENBB_GLOBAL_INSTRUMENTS[3]!.info, // EURUSD
 ];
 
 const nowTimeStr = () => new Date().toTimeString().slice(0, 8);
 
 const TradingVelaApp: Component = () => {
-  // Gate mounting chart cells until saved layout check finishes so restored XAUUSD/saved state boots cleanly
   const [bootReady, setBootReady] = createSignal(false);
   const [restoredCells, setRestoredCells] = createSignal<Record<number, PersistedCellState>>({});
-  const [hasRestoredLayout, setHasRestoredLayout] = createSignal(false);
+  const [isRestoringCells, setIsRestoringCells] = createSignal(false);
+  const pendingRestoreCells = new Set<number>();
 
-  // ── Global Chrome State (Default: Dark, Asia/Jakarta, XAUUSD, 1D) ──
-  const [theme, setTheme] = createSignal<'dark' | 'light'>('dark');
+  // ── Global Chrome State (Default: Light, Asia/Jakarta, AAPL, 1D) ──
+  const [theme, setTheme] = createSignal<'dark' | 'light'>('light');
   const [timezone, setTimezone] = createSignal<string>('Asia/Jakarta');
   const [drawingBarVisible, setDrawingBarVisible] = createSignal(true);
   const [layoutMode, setLayoutMode] = createSignal<MultiLayoutMode>('1');
@@ -65,12 +70,17 @@ const TradingVelaApp: Component = () => {
   const [dnsStatus, setDnsStatus] = createSignal<DnsStatusInfo | null>(null);
   const [layoutSavedFlash, setLayoutSavedFlash] = createSignal(false);
 
+  // OpenBB Multi-Source Config & Live Telemetry
+  const [openbbConfig, setOpenbbConfig] = createSignal<OpenBBConfig>({ ...DEFAULT_OPENBB_CONFIG });
+  const [openbbTelemetry, setOpenbbTelemetry] = createSignal<OpenBBFeedTelemetry>(sharedOpenBBProvider.getTelemetry());
+  const [openbbModalOpen, setOpenbbModalOpen] = createSignal(false);
+
   // Sync switches across multi-chart grid
   const [syncCrosshair, setSyncCrosshair] = createSignal(true);
   const [syncSymbol, setSyncSymbol] = createSignal(false);
   const [syncTimeframe, setSyncTimeframe] = createSignal(false);
 
-  // Multi-Tabs in Electron Titlebar — Default tab is XAUUSD · 1D!
+  // Multi-Tabs in Electron Titlebar — Default tab is XAUUSD · 1D
   const [tabs, setTabs] = createSignal<ChartTabState[]>([
     {
       id: 'tab-1',
@@ -81,7 +91,7 @@ const TradingVelaApp: Component = () => {
   ]);
   const [activeTabId, setActiveTabId] = createSignal('tab-1');
 
-  // Active Chart Market & Style State — Default XAUUSD · 1D!
+  // Active Chart Market & Style State — Default XAUUSD · 1D
   const [activeSymbol, setActiveSymbol] = createSignal<SymbolInfo>(DEFAULT_SYMBOL);
   const [activePeriod, setActivePeriod] = createSignal<Period>(DEFAULT_PERIOD);
   const [activeStyle, setActiveStyle] = createSignal<ChartStyleType>('candles');
@@ -130,8 +140,8 @@ const TradingVelaApp: Component = () => {
   const [bottomTab, setBottomTab] = createSignal<BottomTabType>('pine');
   const [pineCode, setPineCode] = createSignal<string>(PINE_TEMPLATES[0]!.code);
   const [consoleLogs, setConsoleLogs] = createSignal<ConsoleLogLine[]>([
-    { time: nowTimeStr(), kind: 'info', text: 'TradingVela v1.1 · Cloudflare 1.1.1.1 DoH + Real-Time Spot Feed active.' },
-    { time: nowTimeStr(), kind: 'ok', text: 'PineTS v0.13.1 + @luxalgo/vela-pinets ready (Pine Script® v5 & v6).' },
+    { time: nowTimeStr(), kind: 'info', text: 'TradingVela v1.2 · OpenBB Multi-Source Real-Time Engine + Cloudflare 1.1.1.1 DoH active.' },
+    { time: nowTimeStr(), kind: 'ok', text: 'PineTS v0.13.1 + @luxalgo/vela-pinets ready (Pine Script® v5 & v6). Clean chart startup.' },
   ]);
 
   const showToast = (msg: string) => {
@@ -164,13 +174,12 @@ const TradingVelaApp: Component = () => {
 
   const cellIndices = createMemo(() => Array.from({ length: cellCount() }, (_, i) => i));
 
-  // ── Workspace Layout Serialization & Autosave (#4) ───────────────────────
+  // ── Workspace Layout Serialization & Verified Save (Bug #3 Fix) ──────────
 
   const buildLayoutSnapshot = (): PersistedWorkspaceLayout => {
     const cellsMap: Record<number, PersistedCellState> = { ...restoredCells() };
     controllers.forEach((ctrl, idx) => {
       try {
-        // Clone into plain JSON-safe data (drops proxies / functions / cycles)
         cellsMap[idx] = JSON.parse(JSON.stringify(ctrl.exportCellState())) as PersistedCellState;
       } catch (err) {
         console.error('[TradingVela] exportCellState failed for cell', idx, err);
@@ -178,7 +187,8 @@ const TradingVelaApp: Component = () => {
     });
 
     return {
-      version: '1.1',
+      version: '1.2',
+      schemaRevision: LAYOUT_SCHEMA_REVISION,
       savedAt: Date.now(),
       theme: theme(),
       timezone: timezone(),
@@ -195,52 +205,89 @@ const TradingVelaApp: Component = () => {
       pineCode: pineCode(),
       alerts: alerts(),
       cells: cellsMap,
+      openbbConfig: openbbConfig(),
     };
   };
 
   let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
 
-  const persistLayoutNow = (flashBadge = false): string => {
+  const persistLayoutNow = async (flashBadge = false, notifyToast = false): Promise<{ ok: boolean; json: string }> => {
     let json = '';
     try {
       json = JSON.stringify(buildLayoutSnapshot());
     } catch (err) {
       console.error('[TradingVela] Layout serialization failed', err);
-      return '';
+      if (notifyToast) showToast('Failed to serialize workspace layout');
+      return { ok: false, json: '' };
     }
+
+    let localOk = false;
     try {
       localStorage.setItem(LOCAL_STORAGE_LAYOUT_KEY, json);
+      localOk = true;
     } catch {
       // Ignore storage quota error
     }
+
+    let diskOk = false;
+    let diskErr = '';
     if (window.tradingVelaDesktop?.saveLayout) {
-      void window.tradingVelaDesktop.saveLayout(json);
+      try {
+        const res = await window.tradingVelaDesktop.saveLayout(json);
+        diskOk = Boolean(res?.ok);
+        diskErr = res?.error ?? '';
+      } catch (err) {
+        diskErr = err instanceof Error ? err.message : String(err);
+      }
     }
-    if (flashBadge) {
+
+    // Synchronous IPC fallback if async save failed
+    if (!diskOk && window.tradingVelaDesktop?.saveLayoutSync) {
+      try {
+        const res = window.tradingVelaDesktop.saveLayoutSync(json);
+        diskOk = Boolean(res?.ok);
+        if (!diskOk && res?.error) diskErr = res.error;
+      } catch {
+        // Ignore
+      }
+    }
+
+    const ok = window.tradingVelaDesktop ? diskOk : localOk;
+    if (ok && flashBadge) {
       setLayoutSavedFlash(true);
       setTimeout(() => setLayoutSavedFlash(false), 1800);
     }
-    return json;
+    if (notifyToast) {
+      showToast(ok ? 'Workspace Layout Saved ✓' : `Save Layout failed: ${diskErr || 'Storage error'}`);
+    }
+    return { ok, json };
   };
 
   const scheduleAutosave = () => {
-    if (!bootReady()) return;
+    if (!bootReady() || isRestoringCells()) return;
     if (autosaveTimer) clearTimeout(autosaveTimer);
     autosaveTimer = setTimeout(() => {
-      persistLayoutNow(true);
+      void persistLayoutNow(true, false);
     }, 1000);
   };
 
-  // Guaranteed Autosave & Clean Exit (#3 & #4)
+  // Guaranteed Synchronous Layout Flush & Clean Exit
   const handleRequestAppClose = () => {
     if (autosaveTimer) clearTimeout(autosaveTimer);
     let json = '';
     try {
-      json = persistLayoutNow(false);
+      json = JSON.stringify(buildLayoutSnapshot());
+      try {
+        localStorage.setItem(LOCAL_STORAGE_LAYOUT_KEY, json);
+      } catch {
+        // Ignore
+      }
+      // Flush synchronously to disk BEFORE destroying the window
+      window.tradingVelaDesktop?.saveLayoutSync?.(json);
     } catch (err) {
       console.error('[TradingVela] Autosave on close failed', err);
     }
-    // ALWAYS close the window, even if the snapshot failed
+
     if (window.tradingVelaDesktop?.close) {
       void window.tradingVelaDesktop.close(json || undefined);
     } else {
@@ -255,11 +302,10 @@ const TradingVelaApp: Component = () => {
       // Ignore
     }
     setRestoredCells({});
-    setHasRestoredLayout(false);
     setLayoutMode('1');
     setActiveCellIdx(0);
-    setTheme('dark');
-    document.documentElement.setAttribute('data-theme', 'dark');
+    setTheme('light');
+    document.documentElement.setAttribute('data-theme', 'light');
     setTimezone('Asia/Jakarta');
     setDrawingBarVisible(true);
     setBottomDockOpen(false);
@@ -272,11 +318,14 @@ const TradingVelaApp: Component = () => {
     };
     setTabs([defaultTab]);
     setActiveTabId('tab-1');
-    activeCtrl()?.clearAllDrawings();
-    activeCtrl()?.setChartStyle('candles');
+    controllers.forEach((c) => {
+      c.clearAllDrawings();
+      c.clearAllIndicators();
+      c.setChartStyle('candles');
+    });
     void applyMarketChange(DEFAULT_SYMBOL, DEFAULT_PERIOD);
-    scheduleAutosave();
-    showToast('Reset to Default Layout (XAUUSD · 1D)');
+    void persistLayoutNow(true, false);
+    showToast('Reset to Default Layout (AAPL · 1D · Light · Clean Chart)');
   };
 
   const syncActiveSignalsFromController = (ctrl: VelaChartController) => {
@@ -359,8 +408,23 @@ const TradingVelaApp: Component = () => {
     );
   };
 
-  // Boot: Load Saved Layout + Check Cloudflare 1.1.1.1 Status + Register Exit Listeners
+  const handleSaveOpenBBConfig = (next: OpenBBConfig) => {
+    setOpenbbConfig(next);
+    sharedOpenBBProvider.updateConfig(next);
+    void persistLayoutNow(true, false);
+    controllers.forEach((c) => {
+      void c.reloadMarket();
+    });
+    logConsole('info', `OpenBB config updated: ${next.providers.join(', ')} (${next.consensusMode} consensus).`);
+    showToast(`OpenBB Multi-Source updated (${next.providers.length} providers)`);
+  };
+
+  // Boot: Load Saved Layout + Subscribe OpenBB Telemetry + Check Cloudflare 1.1.1.1 + Register Exit Listeners
   onMount(async () => {
+    const offTelemetry = sharedOpenBBProvider.onTelemetryChange((t) => {
+      setOpenbbTelemetry(t);
+    });
+
     if (window.tradingVelaDesktop?.getDnsStatus) {
       try {
         const st = await window.tradingVelaDesktop.getDnsStatus();
@@ -387,13 +451,14 @@ const TradingVelaApp: Component = () => {
       }
     }
 
+    document.documentElement.setAttribute('data-theme', 'light');
+
     if (rawJson) {
       try {
         const parsed = JSON.parse(rawJson) as PersistedWorkspaceLayout;
-        if (parsed && parsed.version === '1.1') {
-          setHasRestoredLayout(true);
-          setTheme(parsed.theme ?? 'dark');
-          document.documentElement.setAttribute('data-theme', parsed.theme ?? 'dark');
+        if (parsed && parsed.version === '1.2' && parsed.schemaRevision === LAYOUT_SCHEMA_REVISION) {
+          setTheme(parsed.theme ?? 'light');
+          document.documentElement.setAttribute('data-theme', parsed.theme ?? 'light');
           if (parsed.timezone) setTimezone(parsed.timezone);
           if (typeof parsed.drawingBarVisible === 'boolean') setDrawingBarVisible(parsed.drawingBarVisible);
           if (parsed.layoutMode) setLayoutMode(parsed.layoutMode);
@@ -409,8 +474,20 @@ const TradingVelaApp: Component = () => {
           if (parsed.bottomTab) setBottomTab(parsed.bottomTab);
           if (parsed.pineCode) setPineCode(parsed.pineCode);
           if (Array.isArray(parsed.alerts)) setAlerts(parsed.alerts);
-          if (parsed.cells) {
+          if (parsed.openbbConfig) {
+            const mergedCfg = { ...DEFAULT_OPENBB_CONFIG, ...parsed.openbbConfig };
+            setOpenbbConfig(mergedCfg);
+            sharedOpenBBProvider.updateConfig(mergedCfg);
+          }
+          if (parsed.cells && Object.keys(parsed.cells).length > 0) {
             setRestoredCells(parsed.cells);
+            const count = parsed.layoutMode === '4' ? 4 : parsed.layoutMode === '3r' ? 3 : parsed.layoutMode === '1' ? 1 : 2;
+            for (let i = 0; i < count; i++) {
+              if (parsed.cells[i]) pendingRestoreCells.add(i);
+            }
+            if (pendingRestoreCells.size > 0) {
+              setIsRestoringCells(true);
+            }
             const primaryCell = parsed.cells[parsed.activeCellIdx ?? 0] ?? parsed.cells[0];
             if (primaryCell) {
               setActiveSymbol(primaryCell.symbol);
@@ -424,7 +501,28 @@ const TradingVelaApp: Component = () => {
       }
     }
 
+    // Probe / auto-start local OpenBB Platform API in the background
+    void (async () => {
+      const cfg = openbbConfig();
+      const online = await sharedOpenBBProvider.probeOpenBBHealth(true);
+      if (!online && cfg.autoStartLocal && window.tradingVelaDesktop?.startOpenBBServer) {
+        const res = await window.tradingVelaDesktop.startOpenBBServer(cfg.baseUrl);
+        if (res.running) {
+          await sharedOpenBBProvider.probeOpenBBHealth(true);
+          logConsole('ok', `OpenBB Platform API connected at ${res.baseUrl}`);
+        }
+      }
+    })();
+
     setBootReady(true);
+
+    // Safety unlock in case a chart cell takes too long to finish initial restore
+    if (pendingRestoreCells.size > 0) {
+      setTimeout(() => {
+        pendingRestoreCells.clear();
+        setIsRestoringCells(false);
+      }, 10_000);
+    }
 
     // OS-level close hooks (Alt+F4 / Taskbar Close) -> flush layout synchronously then close
     const offBeforeClose = window.tradingVelaDesktop?.onBeforeClose(() => {
@@ -462,8 +560,7 @@ const TradingVelaApp: Component = () => {
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        persistLayoutNow(true);
-        showToast('Workspace Layout Saved ✓');
+        void persistLayoutNow(true, true);
         return;
       }
 
@@ -506,6 +603,7 @@ const TradingVelaApp: Component = () => {
 
     window.addEventListener('keydown', onKeyDown);
     onCleanup(() => {
+      offTelemetry();
       offBeforeClose?.();
       window.removeEventListener('beforeunload', onBeforeUnload);
       window.removeEventListener('keydown', onKeyDown);
@@ -525,7 +623,7 @@ const TradingVelaApp: Component = () => {
 
   const handleNewTab = () => {
     const sym = tabs().length === 0 ? DEFAULT_SYMBOL : CELL_FALLBACK_SYMBOLS[tabs().length % CELL_FALLBACK_SYMBOLS.length]!;
-    const per = DEFAULT_PERIOD; // Always default new tabs to 1D (#2)
+    const per = DEFAULT_PERIOD;
     const id = `tab-${Date.now()}`;
     setTabs((prev) => [...prev, { id, symbol: sym, period: per, style: 'candles' }]);
     setActiveTabId(id);
@@ -615,9 +713,7 @@ const TradingVelaApp: Component = () => {
   const handleApplyTemplate = async (tplId: string) => {
     const ctrl = activeCtrl();
     if (!ctrl) return;
-    for (const h of ctrl.chart.indicators()) {
-      if (h.nativeType !== 'volume') h.remove();
-    }
+    ctrl.clearAllIndicators();
 
     if (tplId === 'ema_ribbon_rsi') {
       await ctrl.runPineScript(PINE_TEMPLATES[0]!.code);
@@ -632,7 +728,7 @@ const TradingVelaApp: Component = () => {
       ctrl.addNativeStudy('vpvr');
       showToast('Applied Template: VWAP + Visible Range Volume Profile');
     } else if (tplId === 'clean') {
-      showToast('Applied Template: Clean Price Action');
+      showToast('Applied Template: Clean Price Action (No Indicators)');
     }
     scheduleAutosave();
   };
@@ -655,6 +751,8 @@ const TradingVelaApp: Component = () => {
         }}
         onOpenPineFile={() => void handleOpenPineFile()}
         onTakeScreenshot={handleTakeScreenshot}
+        onSaveLayoutNow={() => void persistLayoutNow(true, true)}
+        onOpenDataSettings={() => setOpenbbModalOpen(true)}
         onResetDefaultLayout={handleResetDefaultLayout}
         onRequestAppClose={handleRequestAppClose}
       />
@@ -719,8 +817,7 @@ const TradingVelaApp: Component = () => {
           scheduleAutosave();
         }}
         onManualSaveLayout={() => {
-          persistLayoutNow(true);
-          showToast('Workspace Layout Saved ✓');
+          void persistLayoutNow(true, true);
         }}
         onSettingClick={() => {
           const ctrl = activeCtrl();
@@ -745,7 +842,7 @@ const TradingVelaApp: Component = () => {
         }}
       />
 
-      {/* 3. Main Full-Width TradingView Workspace Body (Watchlist Removed -> 100% Full-Screen Chart!) */}
+      {/* 3. Main Full-Width TradingView Workspace Body */}
       <div class="tv-workspace-body">
         <Show when={drawingBarVisible()}>
           <DrawingBar
@@ -779,7 +876,6 @@ const TradingVelaApp: Component = () => {
                     restoredState={restoredCells()[idx]}
                     theme={theme()}
                     timezone={timezone()}
-                    defaultPineScript={!hasRestoredLayout() && idx === 0 ? PINE_TEMPLATES[0]!.code : undefined}
                     onActivate={() => {
                       if (activeCellIdx() !== idx) {
                         setActiveCellIdx(idx);
@@ -792,6 +888,16 @@ const TradingVelaApp: Component = () => {
                       controllers.set(i, ctrl);
                       if (i === activeCellIdx()) {
                         syncActiveSignalsFromController(ctrl);
+                      }
+                    }}
+                    onRestoreFinished={(i) => {
+                      pendingRestoreCells.delete(i);
+                      if (pendingRestoreCells.size === 0) {
+                        setIsRestoringCells(false);
+                      }
+                      const c = controllers.get(i);
+                      if (c && i === activeCellIdx()) {
+                        syncActiveSignalsFromController(c);
                       }
                     }}
                     onControllerDestroy={(i) => {
@@ -835,6 +941,7 @@ const TradingVelaApp: Component = () => {
             strategyReport={strategyReport()}
             timezone={timezone()}
             dnsStatus={dnsStatus()}
+            openbbTelemetry={openbbTelemetry()}
             scaleState={scaleState()}
             onSetOpen={(open) => {
               setBottomDockOpen(open);
@@ -854,6 +961,7 @@ const TradingVelaApp: Component = () => {
             onOpenPineFile={() => void handleOpenPineFile()}
             onSavePineFile={() => void handleSavePineFile()}
             onRangePreset={(preset) => activeCtrl()?.setVisibleRangePreset(preset)}
+            onOpenBBBadgeClick={() => setOpenbbModalOpen(true)}
             onTimezoneClick={() => setTimezoneModalOpen(true)}
             onScaleToggle={(key) => {
               const ctrl = activeCtrl();
@@ -873,7 +981,7 @@ const TradingVelaApp: Component = () => {
         </div>
       </div>
 
-      {/* ══ Ported KLineChart Pro Modals ══ */}
+      {/* ══ Modals ══ */}
       <Show when={symbolModalMode() !== null}>
         <SymbolSearchModal
           mode={symbolModalMode() === 'compare' ? 'compare' : 'switch'}
@@ -954,6 +1062,36 @@ const TradingVelaApp: Component = () => {
             scheduleAutosave();
           }}
           onClose={() => setSettingModalOpen(false)}
+        />
+      </Show>
+
+      <Show when={openbbModalOpen()}>
+        <OpenBBSettingsModal
+          config={openbbConfig()}
+          telemetry={openbbTelemetry()}
+          onSaveConfig={handleSaveOpenBBConfig}
+          onTestConnection={async (url) => {
+            sharedOpenBBProvider.updateConfig({ baseUrl: url });
+            const running = await sharedOpenBBProvider.probeOpenBBHealth(true);
+            return {
+              running,
+              message: running
+                ? `Connected to OpenBB Platform API at ${url}`
+                : `OpenBB API unreachable at ${url} (Direct Multi-Source fallback active)`,
+            };
+          }}
+          onStartLocalServer={async (url) => {
+            if (window.tradingVelaDesktop?.startOpenBBServer) {
+              const res = await window.tradingVelaDesktop.startOpenBBServer(url);
+              if (res.running) {
+                sharedOpenBBProvider.updateConfig({ baseUrl: url });
+                await sharedOpenBBProvider.probeOpenBBHealth(true);
+              }
+              return { running: res.running, message: res.message };
+            }
+            return { running: false, message: 'Local OpenBB server auto-start is only available in Electron Desktop.' };
+          }}
+          onClose={() => setOpenbbModalOpen(false)}
         />
       </Show>
 

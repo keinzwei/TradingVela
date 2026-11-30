@@ -16,6 +16,19 @@ export interface DnsStatusInfo {
   colo: string;
 }
 
+export interface LayoutSaveResult {
+  ok: boolean;
+  path?: string;
+  error?: string;
+}
+
+export interface OpenBBServerStatus {
+  running: boolean;
+  managed: boolean;
+  baseUrl: string;
+  message: string;
+}
+
 export interface NetFetchOptions {
   url: string;
   method?: 'GET' | 'POST';
@@ -36,10 +49,13 @@ export interface TradingVelaDesktopAPI {
   reload: () => Promise<void>;
   zoom: (delta: number) => Promise<number>;
   loadLayout: () => Promise<string | null>;
-  saveLayout: (jsonStr: string) => Promise<boolean>;
-  saveLayoutSync: (jsonStr: string) => boolean;
+  saveLayout: (jsonStr: string) => Promise<LayoutSaveResult>;
+  saveLayoutSync: (jsonStr: string) => LayoutSaveResult;
   fetchJson: <T = unknown>(options: NetFetchOptions) => Promise<T>;
   getDnsStatus: () => Promise<DnsStatusInfo>;
+  getOpenBBStatus: (baseUrl?: string) => Promise<OpenBBServerStatus>;
+  startOpenBBServer: (baseUrl?: string) => Promise<OpenBBServerStatus>;
+  stopOpenBBServer: () => Promise<boolean>;
   openPineFile: () => Promise<OpenedPineFile | null>;
   savePineFile: (defaultName: string, content: string) => Promise<boolean>;
   saveScreenshot: (defaultName: string, dataUrl: string) => Promise<boolean>;

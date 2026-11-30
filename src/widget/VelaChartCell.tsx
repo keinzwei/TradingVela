@@ -24,11 +24,11 @@ export interface VelaChartCellProps {
   restoredState?: PersistedCellState;
   theme: 'dark' | 'light';
   timezone: string;
-  defaultPineScript?: string;
   onActivate: () => void;
   onSymbolTitleClick: () => void;
   onControllerReady: (ctrl: VelaChartController, index: number) => void;
   onControllerDestroy: (index: number) => void;
+  onRestoreFinished?: (index: number) => void;
   onActiveStatePush: (payload: {
     indicators?: ActiveIndicatorItem[];
     drawings?: ActiveDrawingItem[];
@@ -99,6 +99,7 @@ const VelaChartCell: Component<VelaChartCellProps> = (props) => {
         theme: props.theme,
         timezone: props.timezone,
         style: seedSty,
+        visibleRange: props.restoredState?.visibleRange ?? null,
       },
       {
         onLoadState: setLoading,
@@ -135,13 +136,15 @@ const VelaChartCell: Component<VelaChartCellProps> = (props) => {
 
     props.onControllerReady(controller, props.cellIndex);
 
-    // Restore persisted cell state (drawings, scale, indicators) OR seed default PineTS indicator
+    // Restore persisted cell state (drawings, scale, indicators) cleanly with no default EMA Ribbon injection
     void controller.chart.ready().then(async () => {
       if (!controller) return;
-      if (props.restoredState) {
-        await controller.restoreCellState(props.restoredState);
-      } else if (props.defaultPineScript) {
-        await controller.runPineScript(props.defaultPineScript);
+      try {
+        if (props.restoredState) {
+          await controller.restoreCellState(props.restoredState);
+        }
+      } finally {
+        props.onRestoreFinished?.(props.cellIndex);
       }
     });
 
@@ -192,8 +195,8 @@ const VelaChartCell: Component<VelaChartCellProps> = (props) => {
           <span class="tv-sl-dot-sep">·</span>
           <span class="tv-sl-meta">{period().text}</span>
           <span class="tv-sl-dot-sep">·</span>
-          <span class="tv-sl-meta">{symbol().exchange ?? 'OANDA'}</span>
-          <span class="tv-sl-live-dot" title="Real-Time Market Feed Active" />
+          <span class="tv-sl-meta">{symbol().exchange ?? 'OPENBB'}</span>
+          <span class="tv-sl-live-dot" title="OpenBB Multi-Source Real-Time Feed Active" />
         </button>
 
         <Show when={status().close != null}>

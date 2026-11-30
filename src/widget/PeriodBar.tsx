@@ -278,7 +278,7 @@ const PeriodBar: Component<PeriodBarProps> = (props) => {
                 <span>Orderflow VWAP + Volume Profile</span>
               </div>
               <div class="tv-menu-item" onClick={() => { props.onApplyTemplate('clean'); setOpenMenu(null); }}>
-                <span>Clean Price Action (Volume Only)</span>
+                <span>Clean Price Action (No Indicators)</span>
               </div>
             </div>
           </Show>

@@ -14,10 +14,10 @@ import { HyperliquidProvider } from '@luxalgo/vela/providers/hyperliquid';
 import { PineEngine, PineWorkerEngine } from '@luxalgo/vela-pinets';
 import { BINANCE_CURATED_SYMBOLS, BinanceVisionProvider } from './providers/BinanceVisionProvider';
 import {
-  DEFAULT_XAUUSD_SYMBOL,
-  REAL_GLOBAL_INSTRUMENTS,
-  RealMarketProvider,
-} from './providers/RealMarketProvider';
+  DEFAULT_AAPL_SYMBOL,
+  OPENBB_GLOBAL_INSTRUMENTS,
+  OpenBBMultiSourceProvider,
+} from './providers/OpenBBMultiSourceProvider';
 import type {
   ActiveDrawingItem,
   ActiveIndicatorItem,
@@ -29,6 +29,7 @@ import type {
   StatusBarReadout,
   StrategyReport,
   SymbolInfo,
+  VisibleTimeRange,
 } from '../types';
 
 export const TV_DARK_VELA_THEME = createTheme({
@@ -75,10 +76,7 @@ export const DEFAULT_PERIODS: Period[] = [
   { multiplier: 1, timespan: 'month', text: '1M', velaTimeframe: 'M', favorite: true },
 ];
 
-/** Requirement #5: Default asset is XAUUSD */
-export const DEFAULT_SYMBOL: SymbolInfo = DEFAULT_XAUUSD_SYMBOL;
-
-/** Requirement #2: Default timeframe is 1 Day (1D) */
+export const DEFAULT_SYMBOL: SymbolInfo = DEFAULT_AAPL_SYMBOL;
 export const DEFAULT_PERIOD: Period = DEFAULT_PERIODS.find((p) => p.velaTimeframe === 'D')!;
 
 export const HYPERLIQUID_CURATED_SYMBOLS: SymbolInfo[] = [
@@ -90,13 +88,13 @@ export const HYPERLIQUID_CURATED_SYMBOLS: SymbolInfo[] = [
 ];
 
 export const ALL_CURATED_SYMBOLS: SymbolInfo[] = [
-  ...REAL_GLOBAL_INSTRUMENTS.map((s) => s.info),
+  ...OPENBB_GLOBAL_INSTRUMENTS.map((s) => s.info),
   ...BINANCE_CURATED_SYMBOLS,
   ...HYPERLIQUID_CURATED_SYMBOLS,
 ];
 
 // Shared singleton data providers across cells
-const sharedGlobalProvider = new RealMarketProvider();
+export const sharedOpenBBProvider = new OpenBBMultiSourceProvider();
 const sharedBinanceProvider = new BinanceVisionProvider();
 const sharedHyperliquidProvider = new HyperliquidProvider();
 
@@ -125,6 +123,7 @@ export class VelaChartController {
   private allDrawingsLocked = false;
   private drawingsVisible = true;
   private lastPineHandle: IndicatorHandle | null = null;
+  private lastVisibleRange: VisibleTimeRange | null = null;
 
   constructor(
     container: HTMLElement,
@@ -134,12 +133,16 @@ export class VelaChartController {
       theme: 'dark' | 'light';
       timezone?: string;
       style?: ChartStyleType;
+      visibleRange?: VisibleTimeRange | null;
     },
     private readonly callbacks: VelaControllerCallbacks = {},
   ) {
     this.currentSymbol = initial.symbol;
     this.currentPeriod = initial.period;
     this.currentStyle = initial.style ?? 'candles';
+    if (initial.visibleRange && Number.isFinite(initial.visibleRange.from) && Number.isFinite(initial.visibleRange.to)) {
+      this.lastVisibleRange = { from: initial.visibleRange.from, to: initial.visibleRange.to };
+    }
     const velaPriceStyle = this.currentStyle === 'hollow_candles' ? 'candles' : this.currentStyle;
 
     this.chart = new Vela(container, {
@@ -147,12 +150,14 @@ export class VelaChartController {
       timeframe: initial.period.velaTimeframe,
       bars: 500,
       live: true,
+      ...(this.lastVisibleRange ? { visibleRange: this.lastVisibleRange } : {}),
       theme: initial.theme === 'dark' ? TV_DARK_VELA_THEME : TV_LIGHT_VELA_THEME,
       priceStyle: velaPriceStyle,
       upColor: '#089981',
       downColor: '#f23645',
       currentPriceLine: true,
-      volume: true,
+      // v1.2 Bug #1 Fix: Do not auto-mount Volume indicator on chart startup
+      volume: false,
       drawings: {
         toolbar: false,
         clearOnSymbolChange: false,
@@ -184,8 +189,9 @@ export class VelaChartController {
       );
     }
 
-    // Register real-time providers (global first so XAUUSD resolves immediately)
-    this.chart.data.registerProvider('global', sharedGlobalProvider);
+    // Register OpenBB Multi-Source provider (also aliased as 'global' for v1.1 saved layout compatibility)
+    this.chart.data.registerProvider('openbb', sharedOpenBBProvider);
+    this.chart.data.registerProvider('global', sharedOpenBBProvider);
     this.chart.data.registerProvider('binance', sharedBinanceProvider);
     this.chart.data.registerProvider('hyperliquid', sharedHyperliquidProvider);
 
@@ -270,14 +276,10 @@ export class VelaChartController {
       }),
       this.chart.on('load:end', () => {
         this.callbacks.onLoadState?.(false);
-        pushIndicators();
-        pushDrawings();
         this.callbacks.onDataWindow?.(this.chart.renderer.dataWindowReadout());
       }),
       this.chart.on('ready', () => {
         this.callbacks.onLoadState?.(false);
-        pushIndicators();
-        pushDrawings();
         pushToolbarState();
         this.callbacks.onDataWindow?.(this.chart.renderer.dataWindowReadout());
       }),
@@ -314,6 +316,12 @@ export class VelaChartController {
           });
         } else {
           emitRestingStatus();
+        }
+      }),
+      this.chart.on('viewport:changed', (range: { from?: number; to?: number } | null) => {
+        if (range && Number.isFinite(range.from) && Number.isFinite(range.to) && (range.to as number) > (range.from as number)) {
+          this.lastVisibleRange = { from: range.from as number, to: range.to as number };
+          this.callbacks.onAnyStateMutated?.();
         }
       }),
       this.chart.on('indicator:added', pushIndicators),
@@ -380,6 +388,10 @@ export class VelaChartController {
       timeframe: period.velaTimeframe,
       bars: 500,
     });
+  }
+
+  async reloadMarket(): Promise<void> {
+    await this.setMarket(this.currentSymbol, this.currentPeriod);
   }
 
   setTheme(theme: 'dark' | 'light'): void {
@@ -470,6 +482,16 @@ export class VelaChartController {
     this.chart.drawings.clear();
   }
 
+  clearAllIndicators(): void {
+    for (const h of this.chart.indicators()) {
+      try {
+        h.remove();
+      } catch {
+        // Ignore individual remove error
+      }
+    }
+  }
+
   removeDrawing(id: string): void {
     this.chart.drawings.remove(id);
   }
@@ -532,12 +554,20 @@ export class VelaChartController {
   exportCellState(): PersistedCellState {
     const indicators: PersistedIndicatorSpec[] = [];
     for (const h of this.chart.indicators()) {
-      // Skip auto-added volume since Vela mounts volume automatically
-      if (h.nativeType === 'volume') continue;
+      const savedInputs: Record<string, string | number | boolean> = {};
+      if (Array.isArray(h.inputs)) {
+        for (const inp of h.inputs) {
+          if (inp && typeof inp.id === 'string' && (typeof inp.value === 'string' || typeof inp.value === 'number' || typeof inp.value === 'boolean')) {
+            savedInputs[inp.id] = inp.value;
+          }
+        }
+      }
+
       if (h.nativeType) {
         indicators.push({
           kind: 'native',
           nativeType: h.nativeType,
+          inputs: Object.keys(savedInputs).length > 0 ? savedInputs : undefined,
           visible: h.visible,
         });
       } else if (h.source) {
@@ -549,32 +579,110 @@ export class VelaChartController {
       }
     }
 
+    let drawingsJson: PersistedCellState['drawings'] = null;
+    try {
+      drawingsJson = this.chart.drawings.toJSON() ?? null;
+    } catch {
+      drawingsJson = null;
+    }
+
+    let visibleRange: VisibleTimeRange | null = this.lastVisibleRange;
+    try {
+      const liveRange = this.chart.getVisibleRange?.();
+      if (liveRange && Number.isFinite(liveRange.from) && Number.isFinite(liveRange.to) && liveRange.to > liveRange.from) {
+        visibleRange = { from: liveRange.from, to: liveRange.to };
+        this.lastVisibleRange = visibleRange;
+      }
+    } catch {
+      // Keep cached lastVisibleRange
+    }
+
+    let rendererConfig: Record<string, unknown> | null = null;
+    try {
+      const cfg = this.chart.renderer.getConfig?.();
+      if (cfg && typeof cfg === 'object') {
+        rendererConfig = cfg as Record<string, unknown>;
+      }
+    } catch {
+      rendererConfig = null;
+    }
+
     return {
       symbol: this.currentSymbol,
       period: this.currentPeriod,
       style: this.currentStyle,
       scaleState: this.getScaleState(),
-      drawings: this.chart.drawings.toJSON(),
+      visibleRange,
+      rendererConfig,
+      drawings: drawingsJson,
       indicators,
     };
   }
 
+  private applySavedVisibleRange(range: VisibleTimeRange | null | undefined): void {
+    if (!range || !Number.isFinite(range.from) || !Number.isFinite(range.to) || range.to <= range.from) {
+      return;
+    }
+    this.lastVisibleRange = { from: range.from, to: range.to };
+    try {
+      this.chart.setVisibleRange({ from: range.from, to: range.to });
+    } catch {
+      // Ignore if chart is not ready yet
+    }
+  }
+
   async restoreCellState(saved: PersistedCellState): Promise<void> {
-    this.setScaleOptions(saved.scaleState);
-    this.setChartStyle(saved.style);
+    if (saved.rendererConfig) {
+      try {
+        this.chart.renderer.applyConfig?.(saved.rendererConfig as never);
+      } catch {
+        // Ignore incompatible renderer config
+      }
+    }
+    if (saved.scaleState) {
+      this.setScaleOptions(saved.scaleState);
+    }
+    if (saved.style) {
+      this.setChartStyle(saved.style);
+    }
     if (saved.drawings) {
-      this.chart.drawings.fromJSON(saved.drawings);
+      try {
+        this.chart.drawings.fromJSON(saved.drawings);
+      } catch (err) {
+        console.warn('[TradingVela] Failed to restore drawings JSON:', err);
+      }
     }
     for (const ind of saved.indicators ?? []) {
-      if (ind.kind === 'native' && ind.nativeType) {
-        const h = this.addNativeStudy(ind.nativeType);
-        if (!ind.visible) h.setVisible(false);
-      } else if (ind.kind === 'pine' && ind.source) {
-        const res = await this.runPineScript(ind.source);
-        if (res.ok && res.handle && !ind.visible) {
-          res.handle.setVisible(false);
+      try {
+        if (ind.kind === 'native' && ind.nativeType) {
+          const h = this.addNativeStudy(ind.nativeType, ind.inputs);
+          if (!ind.visible) h.setVisible(false);
+        } else if (ind.kind === 'pine' && ind.source) {
+          const res = await this.runPineScript(ind.source);
+          if (res.ok && res.handle && !ind.visible) {
+            res.handle.setVisible(false);
+          }
         }
+      } catch (err) {
+        console.warn('[TradingVela] Failed to restore indicator:', ind, err);
       }
+    }
+
+    // Restore exact zoom & pan viewport after bars & history settle so auto-fit never overrides it
+    if (saved.visibleRange) {
+      this.applySavedVisibleRange(saved.visibleRange);
+      try {
+        await this.chart.historyComplete?.();
+      } catch {
+        // Ignore
+      }
+      this.applySavedVisibleRange(saved.visibleRange);
+      requestAnimationFrame(() => {
+        this.applySavedVisibleRange(saved.visibleRange);
+      });
+      setTimeout(() => {
+        this.applySavedVisibleRange(saved.visibleRange);
+      }, 380);
     }
   }
 

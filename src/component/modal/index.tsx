@@ -26,14 +26,22 @@ const Modal: ParentComponent<ModalProps> = (props) => {
         if (e.target === e.currentTarget) props.onClose?.();
       }}
     >
-      <div style={{ width: `${props.width ?? 460}px`, 'max-width': '92vw' }} class="inner">
+      <div
+        style={{ width: `${props.width ?? 460}px`, 'max-width': '92vw' }}
+        class="inner"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
         <div class="title-container">
           <span>{props.title}</span>
           <button
             type="button"
             class="modal-close-btn"
+            aria-label="Close"
             title="Close (Esc)"
+            onPointerDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
+              e.preventDefault();
               e.stopPropagation();
               props.onClose?.();
             }}

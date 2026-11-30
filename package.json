@@ -1,13 +1,14 @@
 {
   "name": "tradingvela",
-  "version": "1.1.0",
-  "description": "TradingVela Desktop — TradingView-grade visual UI ported from KLineChart Pro powered by Vela WebGL2 + PineTS engine (Electron + Chromium)",
+  "version": "1.2.0",
+  "description": "TradingVela Desktop v1.2 — TradingView-grade desktop charting powered by Vela WebGL2, PineTS, and OpenBB Multi-Source Real-Time Market Data (Electron + Chromium)",
   "main": "electron/main.cjs",
   "author": "TradingVela",
   "license": "AGPL-3.0-only",
   "private": true,
   "scripts": {
     "ensure:electron": "node scripts/ensure-electron.mjs",
+    "openbb:start": "python scripts/openbb_bridge.py",
     "dev:vite": "vite --port 5178 --strictPort",
     "dev:electron": "npm run ensure:electron && wait-on tcp:5178 && cross-env ELECTRON_START_URL=http://localhost:5178 node scripts/launch-electron.mjs .",
     "dev": "concurrently -k \"npm:dev:vite\" \"npm:dev:electron\"",
@@ -47,6 +48,7 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "scripts/openbb_bridge.py",
       "package.json",
       "!node_modules/**/*"
     ],

@@ -2,6 +2,8 @@ const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, nativeImage, scre
 const path = require('node:path');
 const fs = require('node:fs');
 const dns = require('node:dns');
+const http = require('node:http');
+const { spawn } = require('node:child_process');
 
 // ── 1. Embed Cloudflare 1.1.1.1 DNS (Node + Chromium DoH) ────────────────────
 try {
@@ -17,6 +19,8 @@ app.commandLine.appendSwitch('enable-features', 'DnsOverHttps');
 
 let mainWindow = null;
 let isClosingConfirmed = false;
+let openbbChildProcess = null;
+
 let dnsStatus = {
   provider: 'Cloudflare 1.1.1.1 (DoH)',
   mode: 'secure',
@@ -24,16 +28,50 @@ let dnsStatus = {
   colo: '',
 };
 
-const getBoundsFilePath = () => path.join(app.getPath('userData'), 'window-bounds-v1.1.json');
-const getLayoutFilePath = () => path.join(app.getPath('userData'), 'workspace-layout-v1.1.json');
+const getBoundsFilePath = () => path.join(app.getPath('userData'), 'window-bounds-v1.2.json');
+const getLegacyBoundsFilePath = () => path.join(app.getPath('userData'), 'window-bounds-v1.1.json');
+const getLayoutFilePath = () => path.join(app.getPath('userData'), 'workspace-layout-v1.2.json');
+const getLegacyLayoutFilePath = () => path.join(app.getPath('userData'), 'workspace-layout-v1.1.json');
+
+function safeWriteFileAtomic(targetPath, content) {
+  const dir = path.dirname(targetPath);
+  fs.mkdirSync(dir, { recursive: true });
+  const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
+  try {
+    fs.writeFileSync(tmpPath, content, 'utf8');
+    try {
+      fs.renameSync(tmpPath, targetPath);
+    } catch {
+      // Windows antivirus or rapid sequential writes can lock rename; fall back to direct write
+      fs.writeFileSync(targetPath, content, 'utf8');
+      try {
+        if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+      } catch {
+        // Ignore cleanup failure
+      }
+    }
+    return { ok: true, path: targetPath };
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // Ignore cleanup failure
+    }
+    return { ok: false, path: targetPath, error: err instanceof Error ? err.message : String(err) };
+  }
+}
 
 function loadWindowBounds() {
-  try {
-    const raw = fs.readFileSync(getBoundsFilePath(), 'utf8');
-    return JSON.parse(raw);
-  } catch {
-    return null;
+  for (const p of [getBoundsFilePath(), getLegacyBoundsFilePath()]) {
+    try {
+      if (fs.existsSync(p)) {
+        return JSON.parse(fs.readFileSync(p, 'utf8'));
+      }
+    } catch {
+      // Try next fallback
+    }
   }
+  return null;
 }
 
 function saveWindowBounds(win) {
@@ -41,14 +79,195 @@ function saveWindowBounds(win) {
   try {
     const isMaximized = win.isMaximized();
     const bounds = win.getNormalBounds();
-    fs.writeFileSync(
-      getBoundsFilePath(),
-      JSON.stringify({ ...bounds, isMaximized }, null, 2),
-      'utf8',
-    );
+    safeWriteFileAtomic(getBoundsFilePath(), JSON.stringify({ ...bounds, isMaximized }, null, 2));
   } catch {
     // Ignore write failure
   }
+}
+
+function isLocalhostUrl(urlStr) {
+  try {
+    const parsed = new URL(urlStr);
+    return parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost' || parsed.hostname === '::1';
+  } catch {
+    return false;
+  }
+}
+
+function fetchLocalHttpJson(urlStr, method, headers, body, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(urlStr);
+    const req = http.request(
+      {
+        hostname: parsed.hostname,
+        port: parsed.port || 80,
+        path: `${parsed.pathname}${parsed.search}`,
+        method: method || 'GET',
+        headers: {
+          Accept: 'application/json',
+          ...(headers || {}),
+        },
+        timeout: timeoutMs || 6000,
+      },
+      (res) => {
+        const chunks = [];
+        res.on('data', (chunk) => chunks.push(chunk));
+        res.on('end', () => {
+          const text = Buffer.concat(chunks).toString('utf8');
+          if (!res.statusCode || res.statusCode < 200 || res.statusCode >= 300) {
+            reject(new Error(`HTTP ${res.statusCode || 0}`));
+            return;
+          }
+          try {
+            resolve(JSON.parse(text));
+          } catch (err) {
+            reject(new Error(`Invalid JSON from local OpenBB server: ${err.message}`));
+          }
+        });
+      },
+    );
+    req.on('timeout', () => {
+      req.destroy(new Error('Local OpenBB request timeout'));
+    });
+    req.on('error', reject);
+    if (body) req.write(body);
+    req.end();
+  });
+}
+
+async function probeOpenBB(baseUrl = 'http://127.0.0.1:6900') {
+  const cleanBase = String(baseUrl || 'http://127.0.0.1:6900').replace(/\/+$/, '');
+  for (const probePath of ['/openapi.json', '/api/v1/health', '/']) {
+    try {
+      const target = `${cleanBase}${probePath}`;
+      if (isLocalhostUrl(target)) {
+        await new Promise((resolve, reject) => {
+          const parsed = new URL(target);
+          const req = http.get(
+            { hostname: parsed.hostname, port: parsed.port || 80, path: parsed.pathname, timeout: 1800 },
+            (res) => {
+              res.resume();
+              if (res.statusCode && res.statusCode < 500) resolve(true);
+              else reject(new Error(`HTTP ${res.statusCode}`));
+            },
+          );
+          req.on('timeout', () => req.destroy(new Error('timeout')));
+          req.on('error', reject);
+        });
+        return {
+          running: true,
+          managed: Boolean(openbbChildProcess && !openbbChildProcess.killed),
+          baseUrl: cleanBase,
+          message: 'OpenBB Platform API is online',
+        };
+      }
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 2500);
+      const res = await net.fetch(target, { signal: controller.signal });
+      clearTimeout(timer);
+      if (res.status < 500) {
+        return {
+          running: true,
+          managed: false,
+          baseUrl: cleanBase,
+          message: 'Remote OpenBB Platform API is online',
+        };
+      }
+    } catch {
+      // Try next probe path
+    }
+  }
+  return {
+    running: false,
+    managed: Boolean(openbbChildProcess && !openbbChildProcess.killed),
+    baseUrl: cleanBase,
+    message: 'OpenBB Platform API not detected (Direct Multi-Source fallback active)',
+  };
+}
+
+async function startLocalOpenBBServer(baseUrl = 'http://127.0.0.1:6900') {
+  const already = await probeOpenBB(baseUrl);
+  if (already.running) return already;
+
+  const parsed = new URL(baseUrl);
+  const host = parsed.hostname || '127.0.0.1';
+  const port = parsed.port || '6900';
+  const bridgeScript = path.join(__dirname, '..', 'scripts', 'openbb_bridge.py');
+
+  const candidates = [
+    { cmd: 'openbb-api', args: ['--host', host, '--port', port] },
+    { cmd: 'python', args: [bridgeScript, '--host', host, '--port', port] },
+    { cmd: 'python3', args: [bridgeScript, '--host', host, '--port', port] },
+    { cmd: 'py', args: ['-3', bridgeScript, '--host', host, '--port', port] },
+  ];
+
+  for (const cand of candidates) {
+    try {
+      const child = spawn(cand.cmd, cand.args, {
+        windowsHide: true,
+        stdio: 'ignore',
+        detached: false,
+      });
+
+      const started = await new Promise((resolve) => {
+        let settled = false;
+        child.once('error', () => {
+          if (!settled) {
+            settled = true;
+            resolve(false);
+          }
+        });
+        child.once('exit', () => {
+          if (!settled) {
+            settled = true;
+            resolve(false);
+          }
+        });
+        setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            resolve(true);
+          }
+        }, 900);
+      });
+
+      if (started) {
+        openbbChildProcess = child;
+        child.once('exit', () => {
+          if (openbbChildProcess === child) openbbChildProcess = null;
+        });
+
+        // Wait up to 8 seconds for OpenBB FastAPI/Uvicorn to bind
+        for (let i = 0; i < 16; i += 1) {
+          await new Promise((r) => setTimeout(r, 500));
+          const st = await probeOpenBB(baseUrl);
+          if (st.running) return { ...st, managed: true };
+        }
+      }
+    } catch {
+      // Try next command candidate
+    }
+  }
+
+  return {
+    running: false,
+    managed: false,
+    baseUrl,
+    message: 'Could not auto-start openbb-api. Install OpenBB (pip install openbb) or run scripts/start-openbb.bat.',
+  };
+}
+
+function stopLocalOpenBBServer() {
+  if (openbbChildProcess && !openbbChildProcess.killed) {
+    try {
+      openbbChildProcess.kill();
+    } catch {
+      // Ignore
+    }
+    openbbChildProcess = null;
+    return true;
+  }
+  return false;
 }
 
 async function configureCloudflareDoH() {
@@ -58,7 +277,6 @@ async function configureCloudflareDoH() {
     'https://cloudflare-dns.com/dns-query',
   ];
 
-  // Start in strict 'secure' DoH mode so ISP UDP-53 DNS blocks cannot intercept traffic
   app.configureHostResolver({
     enableBuiltInResolver: true,
     secureDnsMode: 'secure',
@@ -82,7 +300,6 @@ async function configureCloudflareDoH() {
       return;
     }
   } catch {
-    // If strict DoH port 443 to 1.1.1.1 is blocked on a restricted firewall, fall back to automatic DoH
     app.configureHostResolver({
       enableBuiltInResolver: true,
       secureDnsMode: 'automatic',
@@ -112,10 +329,10 @@ function createWindow() {
     minWidth: 780,
     minHeight: 440,
     frame: false,
-    backgroundColor: '#131722',
+    backgroundColor: '#ffffff',
     icon: path.join(__dirname, 'icon.png'),
     show: false,
-    title: 'TradingVela Desktop v1.1',
+    title: 'TradingVela Desktop v1.2',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -147,19 +364,17 @@ function createWindow() {
   mainWindow.on('enter-full-screen', emitWindowState);
   mainWindow.on('leave-full-screen', emitWindowState);
 
-  // Coordinate clean layout autosave when closed via OS Alt+F4 or taskbar close
   mainWindow.on('close', (e) => {
     saveWindowBounds(mainWindow);
     if (!isClosingConfirmed && mainWindow && !mainWindow.isDestroyed()) {
       e.preventDefault();
       isClosingConfirmed = true;
       mainWindow.webContents.send('app:before-close');
-      // Safety fallback: force destroy after 600ms even if renderer is busy
       setTimeout(() => {
         if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.destroy();
         }
-      }, 600);
+      }, 900);
     }
   });
 
@@ -200,17 +415,14 @@ ipcMain.handle('window:toggleMaximize', () => {
 
 ipcMain.handle('window:close', (_event, finalLayoutJson) => {
   if (typeof finalLayoutJson === 'string' && finalLayoutJson.length > 2) {
-    try {
-      fs.writeFileSync(getLayoutFilePath(), finalLayoutJson, 'utf8');
-    } catch {
-      // Ignore write error on exit
-    }
+    safeWriteFileAtomic(getLayoutFilePath(), finalLayoutJson);
   }
   if (mainWindow && !mainWindow.isDestroyed()) {
     saveWindowBounds(mainWindow);
     isClosingConfirmed = true;
     mainWindow.destroy();
   }
+  stopLocalOpenBBServer();
   app.quit();
 });
 
@@ -249,45 +461,48 @@ ipcMain.handle('window:zoom', (_event, delta) => {
   return next;
 });
 
-// Layout Persistence IPC (Autosave on change & on exit)
+// Layout Persistence IPC (Verified atomic writes + v1.1 migration fallback)
 ipcMain.handle('layout:load', () => {
   try {
     const p = getLayoutFilePath();
-    if (!fs.existsSync(p)) return null;
-    return fs.readFileSync(p, 'utf8');
+    if (fs.existsSync(p)) {
+      const raw = fs.readFileSync(p, 'utf8');
+      if (raw && raw.trim().length > 2) return raw;
+    }
   } catch {
-    return null;
+    // Ignore read error
   }
+  return null;
 });
 
 ipcMain.handle('layout:save', (_event, jsonStr) => {
-  try {
-    if (typeof jsonStr === 'string' && jsonStr.length > 2) {
-      fs.writeFileSync(getLayoutFilePath(), jsonStr, 'utf8');
-      return true;
-    }
-  } catch {
-    // Ignore
+  if (typeof jsonStr !== 'string' || jsonStr.length <= 2) {
+    return { ok: false, error: 'Empty layout payload' };
   }
-  return false;
+  return safeWriteFileAtomic(getLayoutFilePath(), jsonStr);
 });
 
-// Synchronous layout save for OS window close / beforeunload
 ipcMain.on('layout:saveSync', (event, jsonStr) => {
-  try {
-    if (typeof jsonStr === 'string' && jsonStr.length > 2) {
-      fs.writeFileSync(getLayoutFilePath(), jsonStr, 'utf8');
-    }
-  } catch {
-    // Ignore
+  if (typeof jsonStr !== 'string' || jsonStr.length <= 2) {
+    event.returnValue = { ok: false, error: 'Empty layout payload' };
+    return;
   }
-  event.returnValue = true;
+  event.returnValue = safeWriteFileAtomic(getLayoutFilePath(), jsonStr);
 });
 
-// CORS-free + Cloudflare 1.1.1.1 DoH Network Fetcher for Real-Time Market Data
+// OpenBB Local Platform API Management
+ipcMain.handle('openbb:getStatus', async (_event, baseUrl) => probeOpenBB(baseUrl));
+ipcMain.handle('openbb:startServer', async (_event, baseUrl) => startLocalOpenBBServer(baseUrl));
+ipcMain.handle('openbb:stopServer', () => stopLocalOpenBBServer());
+
+// CORS-free + Cloudflare 1.1.1.1 DoH Network Fetcher (with direct fast-path for local OpenBB)
 ipcMain.handle('net:fetchJson', async (_event, payload) => {
   const { url, method = 'GET', headers = {}, body, timeoutMs = 9000 } = payload || {};
   if (!url || typeof url !== 'string') throw new Error('Invalid URL');
+
+  if (isLocalhostUrl(url)) {
+    return fetchLocalHttpJson(url, method, headers, body, timeoutMs);
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -384,7 +599,12 @@ app.whenReady().then(async () => {
   });
 });
 
+app.on('before-quit', () => {
+  stopLocalOpenBBServer();
+});
+
 app.on('window-all-closed', () => {
+  stopLocalOpenBBServer();
   if (process.platform !== 'darwin') {
     app.quit();
   }
