@@ -1,11 +1,5 @@
 # TradingVela Desktop v1.3.0 (FINAL RELEASE)
 
-> **VERSI FINAL / FINAL RELEASE**
->
-> **TradingVela Desktop v1.3.0 adalah VERSI FINAL.** Tidak ada pembaruan versi baru lagi setelah rilis ini.
->
-> **TradingVela Desktop v1.3.0 is the FINAL version.** There will be no further version updates after this release.
-
 ## Download Gratis (v1.3.0 - Final)
 
 [![Download Windows 64-bit](https://img.shields.io/badge/DOWNLOAD%20WINDOWS%2064--BIT-TRADINGVELA%20V1.3.0%20FINAL-2962ff?style=for-the-badge)](https://github.com/keinzwei/TradingVela/releases/download/v1.3.0/TradingVela.exe) [![GitHub Releases](https://img.shields.io/badge/GITHUB-RELEASES%20V1.3.0%20FINAL-131722?style=for-the-badge&logo=github)](https://github.com/keinzwei/TradingVela/releases/tag/v1.3.0)
