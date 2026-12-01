@@ -1,7 +1,7 @@
 {
   "name": "tradingvela",
-  "version": "1.2.0",
-  "description": "TradingVela Desktop v1.2 — TradingView-grade desktop charting powered by Vela WebGL2, PineTS, and OpenBB Multi-Source Real-Time Market Data (Electron + Chromium)",
+  "version": "1.3.0",
+  "description": "TradingVela Desktop v1.3 — TradingView-grade desktop charting powered by Vela WebGL2, PineTS, Zero-Key Live WebSocket Streaming, and OpenBB Multi-Source Consensus (Electron + Chromium)",
   "main": "electron/main.cjs",
   "author": "TradingVela",
   "license": "AGPL-3.0-only",

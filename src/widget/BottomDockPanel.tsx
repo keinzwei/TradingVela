@@ -87,18 +87,34 @@ const BottomDockPanel: Component<BottomDockPanelProps> = (props) => {
     onCleanup(() => clearInterval(timer));
   });
 
+  const openbbBadgeClass = () => {
+    const t = props.openbbTelemetry;
+    if (t.wsStatus === 'connected') return 'openbb-badge ws-live online';
+    if (t.wsStatus === 'reconnecting') return 'openbb-badge reconnecting';
+    return `openbb-badge ${t.openbbOnline ? 'online' : 'fallback'}`;
+  };
+
   const openbbBadgeLabel = () => {
     const t = props.openbbTelemetry;
+    if (t.wsStatus === 'connected') return 'Live WS';
+    if (t.wsStatus === 'reconnecting') return 'Live WS…';
     const count = t.activeSources.length;
     if (t.mode === 'openbb-multi') return `OpenBB (${count} src)`;
     if (t.mode === 'openbb-hybrid') return `OpenBB Hybrid (${count})`;
-    return count > 0 ? `OpenBB Multi (${count})` : 'OpenBB';
+    return count > 0 ? `HTTP Fallback (${count})` : 'HTTP Fallback';
   };
 
   const openbbTooltip = () => {
     const t = props.openbbTelemetry;
+    const wsNames = t.wsProviders.length > 0 ? t.wsProviders.join(' + ') : 'Public WS';
     const names = t.activeSources.map((s) => `${s.provider} (${s.latencyMs}ms)`).join(', ');
-    return `OpenBB Multi-Source Feed · ${t.openbbOnline ? 'OpenBB API Online' : 'Direct Multi-Source Fallback'}${names ? ` · Sources: ${names}` : ''} — Click to configure`;
+    if (t.wsStatus === 'connected') {
+      return `Live WS • 0ms Push (No Key Required) · Stream: ${wsNames}${names ? ` · Consensus: ${names}` : ''} — Click to open Real-Time Hub`;
+    }
+    if (t.wsStatus === 'reconnecting') {
+      return `Reconnecting Public WebSocket (HTTP 2500ms Fallback Active)${names ? ` · Sources: ${names}` : ''} — Click to open Real-Time Hub`;
+    }
+    return `Fallback HTTP Polling (2500ms) · ${t.openbbOnline ? 'OpenBB API Online' : 'Direct Multi-Source'}${names ? ` · Sources: ${names}` : ''} — Click to open Real-Time Hub`;
   };
 
   return (
@@ -125,7 +141,7 @@ const BottomDockPanel: Component<BottomDockPanelProps> = (props) => {
         <div class="range-right">
           <button
             type="button"
-            class={`openbb-badge ${props.openbbTelemetry.openbbOnline ? 'online' : 'fallback'}`}
+            class={openbbBadgeClass()}
             title={openbbTooltip()}
             onClick={props.onOpenBBBadgeClick}
           >

@@ -24,11 +24,18 @@ const OpenBBSettingsModal: Component<OpenBBSettingsModalProps> = (props) => {
   const [baseUrl, setBaseUrl] = createSignal(props.config.baseUrl);
   const [providers, setProviders] = createSignal<OpenBBProviderKey[]>([...props.config.providers]);
   const [consensusMode, setConsensusMode] = createSignal<OpenBBConsensusMode>(props.config.consensusMode);
-  const [pollIntervalMs, setPollIntervalMs] = createSignal<number>(props.config.pollIntervalMs);
+  const [pollIntervalMs, setPollIntervalMs] = createSignal<number>(props.config.pollIntervalMs || 5000);
   const [autoStartLocal, setAutoStartLocal] = createSignal<boolean>(props.config.autoStartLocal);
   const [enableDirectFallback, setEnableDirectFallback] = createSignal<boolean>(props.config.enableDirectFallback);
+  const [enablePublicWebSocket, setEnablePublicWebSocket] = createSignal<boolean>(
+    props.config.enablePublicWebSocket !== false,
+  );
   const [statusMsg, setStatusMsg] = createSignal<string>(
-    props.telemetry.openbbOnline ? 'OpenBB Platform API is online' : 'OpenBB local API not detected — Direct Multi-Source fallback active',
+    props.telemetry.wsStatus === 'connected'
+      ? `Live WS • 0ms Push (No Key Required) · Active: ${props.telemetry.wsProviders.join(' + ') || 'Public WS'}`
+      : props.telemetry.openbbOnline
+        ? 'OpenBB Platform API is online (Layer 2 Consensus Active)'
+        : 'Fallback HTTP Polling (2500ms) active · Public WS reconnecting automatically',
   );
   const [busy, setBusy] = createSignal(false);
 
@@ -71,13 +78,32 @@ const OpenBBSettingsModal: Component<OpenBBSettingsModalProps> = (props) => {
       pollIntervalMs: pollIntervalMs(),
       autoStartLocal: autoStartLocal(),
       enableDirectFallback: enableDirectFallback(),
+      enablePublicWebSocket: enablePublicWebSocket(),
     });
     props.onClose();
   };
 
+  const bannerHeadline = () => {
+    const t = props.telemetry;
+    if (t.wsStatus === 'connected') {
+      const wsCount = t.wsProviders.length;
+      return `Live WS Active · 0ms Push (${wsCount} WS + ${t.activeSources.length} total sources)`;
+    }
+    if (t.wsStatus === 'reconnecting') {
+      return `Reconnecting Live WS (HTTP 2500ms Fallback Active)`;
+    }
+    if (t.mode === 'openbb-multi') {
+      return `OpenBB Multi-Source Active (${t.activeSources.length} sources)`;
+    }
+    if (t.mode === 'openbb-hybrid') {
+      return `OpenBB Hybrid Feed (${t.activeSources.length} sources)`;
+    }
+    return `Direct Multi-Source HTTP Fallback (${t.activeSources.length} sources)`;
+  };
+
   return (
     <Modal
-      title="OpenBB Multi-Source Real-Time Data"
+      title="Live WS / Real-Time Data Hub (v1.3)"
       width={620}
       onClose={props.onClose}
       buttons={[
@@ -86,16 +112,13 @@ const OpenBBSettingsModal: Component<OpenBBSettingsModalProps> = (props) => {
       ]}
     >
       <div class="tv-openbb-modal">
-        <div class="openbb-status-banner" classList={{ online: props.telemetry.openbbOnline }}>
+        <div
+          class="openbb-status-banner"
+          classList={{ online: props.telemetry.wsStatus === 'connected' || props.telemetry.openbbOnline }}
+        >
           <span class="openbb-dot" />
           <div class="openbb-status-text">
-            <strong>
-              {props.telemetry.mode === 'openbb-multi'
-                ? `OpenBB Multi-Source Active (${props.telemetry.activeSources.length} sources)`
-                : props.telemetry.mode === 'openbb-hybrid'
-                  ? `OpenBB Hybrid Feed (${props.telemetry.activeSources.length} sources)`
-                  : `Direct Multi-Source Fallback (${props.telemetry.activeSources.length} sources)`}
-            </strong>
+            <strong>{bannerHeadline()}</strong>
             <span>{statusMsg()}</span>
           </div>
           <div class="openbb-status-actions">
@@ -109,7 +132,7 @@ const OpenBBSettingsModal: Component<OpenBBSettingsModalProps> = (props) => {
         </div>
 
         <div class="openbb-field-row">
-          <label>OpenBB Platform API URL</label>
+          <label>OpenBB Platform API URL (Optional Layer 2 Consensus)</label>
           <input
             type="text"
             class="openbb-input"
@@ -134,20 +157,20 @@ const OpenBBSettingsModal: Component<OpenBBSettingsModalProps> = (props) => {
           </div>
 
           <div class="openbb-field-row">
-            <label>Live Refresh Interval</label>
+            <label>Layer 2 Background Calibration Interval</label>
             <select
               class="openbb-select"
               value={String(pollIntervalMs())}
               onChange={(e) => setPollIntervalMs(Number(e.currentTarget.value))}
             >
-              <option value="1500">1.5 seconds (Fast)</option>
-              <option value="2500">2.5 seconds (Balanced)</option>
-              <option value="5000">5.0 seconds (Low Bandwidth)</option>
+              <option value="5000">5.0 seconds (Recommended with Live WS)</option>
+              <option value="2500">2.5 seconds (Fast Calibration)</option>
+              <option value="10000">10.0 seconds (Low Bandwidth)</option>
             </select>
           </div>
         </div>
 
-        <div class="openbb-section-title">Simultaneous OpenBB Providers</div>
+        <div class="openbb-section-title">Simultaneous OpenBB Providers (Layer 2)</div>
         <div class="openbb-provider-grid">
           <For each={ALL_PROVIDERS}>
             {(item) => {
@@ -173,6 +196,14 @@ const OpenBBSettingsModal: Component<OpenBBSettingsModalProps> = (props) => {
           <label class="openbb-check">
             <input
               type="checkbox"
+              checked={enablePublicWebSocket()}
+              onChange={(e) => setEnablePublicWebSocket(e.currentTarget.checked)}
+            />
+            <span>Layer 1: Enable 0ms Public WebSocket Push (TradingView + Yahoo Finance, No API Key)</span>
+          </label>
+          <label class="openbb-check">
+            <input
+              type="checkbox"
               checked={autoStartLocal()}
               onChange={(e) => setAutoStartLocal(e.currentTarget.checked)}
             />
@@ -184,13 +215,18 @@ const OpenBBSettingsModal: Component<OpenBBSettingsModalProps> = (props) => {
               checked={enableDirectFallback()}
               onChange={(e) => setEnableDirectFallback(e.currentTarget.checked)}
             />
-            <span>Enable Direct Multi-Source fallback if OpenBB server is offline</span>
+            <span>Enable Direct Multi-Source HTTP fallback (2500ms) if WebSocket or OpenBB is unavailable</span>
           </label>
         </div>
 
         <Show when={props.telemetry.activeSources.length > 0}>
           <div class="openbb-section-title">
             Live Telemetry · {props.telemetry.ticker}
+            <Show when={props.telemetry.wsTickCount > 0}>
+              <span style={{ 'margin-left': '8px', 'font-weight': '500', opacity: '0.85' }}>
+                WS Ticks: {props.telemetry.wsTickCount.toLocaleString()}
+              </span>
+            </Show>
             <Show when={props.telemetry.spreadPct > 0}>
               <span style={{ 'margin-left': '8px', 'font-weight': '500', opacity: '0.8' }}>
                 Spread: {props.telemetry.spreadPct.toFixed(3)}%
@@ -202,9 +238,11 @@ const OpenBBSettingsModal: Component<OpenBBSettingsModalProps> = (props) => {
               {(src) => (
                 <div class="openbb-telemetry-row">
                   <span class="tel-prov">{src.provider}</span>
-                  <span class="tel-via">{src.via === 'openbb' ? 'OpenBB API' : 'Direct'}</span>
+                  <span class="tel-via">
+                    {src.via === 'ws' ? 'Live WS' : src.via === 'openbb' ? 'OpenBB API' : 'Direct HTTP'}
+                  </span>
                   <span class="tel-price">{src.price.toLocaleString(undefined, { maximumFractionDigits: 5 })}</span>
-                  <span class="tel-lat">{src.latencyMs} ms</span>
+                  <span class="tel-lat">{src.via === 'ws' ? '0 ms' : `${src.latencyMs} ms`}</span>
                 </div>
               )}
             </For>

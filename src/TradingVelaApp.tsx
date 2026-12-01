@@ -1,9 +1,11 @@
 import { Component, For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import type { IndicatorHandle, OHLCV } from '@luxalgo/vela';
 import { BINANCE_CURATED_SYMBOLS } from './engine/providers/BinanceVisionProvider';
+import RightSidebar, { type RightSidebarTab, type WatchlistQuote } from './widget/RightSidebar';
 import { DEFAULT_OPENBB_CONFIG, OPENBB_GLOBAL_INSTRUMENTS } from './engine/providers/OpenBBMultiSourceProvider';
 import { PINE_TEMPLATES } from './engine/pineTemplates';
 import {
+  ALL_CURATED_SYMBOLS,
   DEFAULT_PERIOD,
   DEFAULT_PERIODS,
   DEFAULT_SYMBOL,
@@ -23,6 +25,7 @@ import type {
   OpenBBFeedTelemetry,
   Period,
   PersistedCellState,
+  StatusBarReadout,
   PersistedWorkspaceLayout,
   PineScriptTemplate,
   StrategyReport,
@@ -96,6 +99,21 @@ const TradingVelaApp: Component = () => {
   const [activePeriod, setActivePeriod] = createSignal<Period>(DEFAULT_PERIOD);
   const [activeStyle, setActiveStyle] = createSignal<ChartStyleType>('candles');
   const [latestPrices, setLatestPrices] = createSignal<Record<string, number>>({});
+  const [rightSidebarTab, setRightSidebarTab] = createSignal<RightSidebarTab>(null);
+  const [watchlistQuotes, setWatchlistQuotes] = createSignal<Record<string, WatchlistQuote>>({});
+  const [activeStatusReadout, setActiveStatusReadout] = createSignal<StatusBarReadout>({
+    open: null, high: null, low: null, close: null, volume: null, change: null, changePercent: null, isUp: true, time: null,
+  });
+
+  const DEFAULT_WATCHLIST_TICKERS = [
+    'AAPL', 'NVDA', 'MSFT', 'TSLA', 'XAUUSD', 'EURUSD', 'GBPUSD', 'USDJPY',
+    'SPX500', 'NAS100', 'BTCUSDT', 'ETHUSDT', 'BBCA', 'BBRI',
+  ];
+  const [watchlist, setWatchlist] = createSignal<SymbolInfo[]>(
+    DEFAULT_WATCHLIST_TICKERS
+      .map((tk) => ALL_CURATED_SYMBOLS.find((s) => s.ticker === tk))
+      .filter((s): s is SymbolInfo => Boolean(s)),
+  );
 
   // Controllers registry per grid cell
   const controllers = new Map<number, VelaChartController>();
@@ -140,7 +158,7 @@ const TradingVelaApp: Component = () => {
   const [bottomTab, setBottomTab] = createSignal<BottomTabType>('pine');
   const [pineCode, setPineCode] = createSignal<string>(PINE_TEMPLATES[0]!.code);
   const [consoleLogs, setConsoleLogs] = createSignal<ConsoleLogLine[]>([
-    { time: nowTimeStr(), kind: 'info', text: 'TradingVela v1.2 · OpenBB Multi-Source Real-Time Engine + Cloudflare 1.1.1.1 DoH active.' },
+    { time: nowTimeStr(), kind: 'info', text: 'TradingVela v1.3 · Live WS 0ms Push (No API Key) + OpenBB Multi-Source Consensus + Cloudflare 1.1.1.1 DoH active.' },
     { time: nowTimeStr(), kind: 'ok', text: 'PineTS v0.13.1 + @luxalgo/vela-pinets ready (Pine Script® v5 & v6). Clean chart startup.' },
   ]);
 
@@ -187,7 +205,7 @@ const TradingVelaApp: Component = () => {
     });
 
     return {
-      version: '1.2',
+      version: '1.3',
       schemaRevision: LAYOUT_SCHEMA_REVISION,
       savedAt: Date.now(),
       theme: theme(),
@@ -384,6 +402,25 @@ const TradingVelaApp: Component = () => {
 
   const handleLiveBarTick = (sym: SymbolInfo, bar: OHLCV) => {
     setLatestPrices((prev) => ({ ...prev, [sym.velaSymbol]: bar.close }));
+    const chgPct = bar.open > 0 ? ((bar.close - bar.open) / bar.open) * 100 : 0;
+    setWatchlistQuotes((prev) => ({
+      ...prev,
+      [sym.ticker]: { price: bar.close, changePercent: chgPct },
+    }));
+    if (sym.velaSymbol === activeSymbol().velaSymbol) {
+      const chg = bar.close - bar.open;
+      setActiveStatusReadout({
+        open: bar.open,
+        high: bar.high,
+        low: bar.low,
+        close: bar.close,
+        volume: bar.volume ?? null,
+        change: chg,
+        changePercent: chgPct,
+        isUp: chg >= 0,
+        time: bar.time,
+      });
+    }
 
     setTabs((prev) =>
       prev.map((t) =>
@@ -456,7 +493,7 @@ const TradingVelaApp: Component = () => {
     if (rawJson) {
       try {
         const parsed = JSON.parse(rawJson) as PersistedWorkspaceLayout;
-        if (parsed && parsed.version === '1.2' && parsed.schemaRevision === LAYOUT_SCHEMA_REVISION) {
+        if (parsed && (parsed.version === '1.2' || parsed.version === '1.3') && parsed.schemaRevision === LAYOUT_SCHEMA_REVISION) {
           setTheme(parsed.theme ?? 'light');
           document.documentElement.setAttribute('data-theme', parsed.theme ?? 'light');
           if (parsed.timezone) setTimezone(parsed.timezone);
@@ -466,8 +503,13 @@ const TradingVelaApp: Component = () => {
           if (typeof parsed.syncCrosshair === 'boolean') setSyncCrosshair(parsed.syncCrosshair);
           if (typeof parsed.syncSymbol === 'boolean') setSyncSymbol(parsed.syncSymbol);
           if (typeof parsed.syncTimeframe === 'boolean') setSyncTimeframe(parsed.syncTimeframe);
+          const upgradeLegacySymbol = (sym: SymbolInfo): SymbolInfo => {
+            if (sym.exchange !== 'OPENBB') return sym;
+            const fresh = ALL_CURATED_SYMBOLS.find((s) => s.ticker === sym.ticker);
+            return fresh ? { ...sym, exchange: fresh.exchange } : { ...sym, exchange: 'LIVE · WS' };
+          };
           if (Array.isArray(parsed.tabs) && parsed.tabs.length > 0) {
-            setTabs(parsed.tabs);
+            setTabs(parsed.tabs.map((t) => ({ ...t, symbol: upgradeLegacySymbol(t.symbol) })));
             setActiveTabId(parsed.activeTabId || parsed.tabs[0]!.id);
           }
           if (typeof parsed.bottomDockOpen === 'boolean') setBottomDockOpen(parsed.bottomDockOpen);
@@ -480,7 +522,11 @@ const TradingVelaApp: Component = () => {
             sharedOpenBBProvider.updateConfig(mergedCfg);
           }
           if (parsed.cells && Object.keys(parsed.cells).length > 0) {
-            setRestoredCells(parsed.cells);
+            const upgradedCells: Record<number, PersistedCellState> = {};
+            for (const [k, cell] of Object.entries(parsed.cells)) {
+              upgradedCells[Number(k)] = { ...cell, symbol: upgradeLegacySymbol(cell.symbol) };
+            }
+            setRestoredCells(upgradedCells);
             const count = parsed.layoutMode === '4' ? 4 : parsed.layoutMode === '3r' ? 3 : parsed.layoutMode === '1' ? 1 : 2;
             for (let i = 0; i < count; i++) {
               if (parsed.cells[i]) pendingRestoreCells.add(i);
@@ -488,7 +534,7 @@ const TradingVelaApp: Component = () => {
             if (pendingRestoreCells.size > 0) {
               setIsRestoringCells(true);
             }
-            const primaryCell = parsed.cells[parsed.activeCellIdx ?? 0] ?? parsed.cells[0];
+            const primaryCell = upgradedCells[parsed.activeCellIdx ?? 0] ?? upgradedCells[0];
             if (primaryCell) {
               setActiveSymbol(primaryCell.symbol);
               setActivePeriod(primaryCell.period);
@@ -979,6 +1025,56 @@ const TradingVelaApp: Component = () => {
             }}
           />
         </div>
+
+        <RightSidebar
+          activeTab={rightSidebarTab()}
+          activeSymbol={activeSymbol()}
+          watchlist={watchlist()}
+          watchlistQuotes={watchlistQuotes()}
+          alerts={alerts()}
+          indicators={activeIndicators()}
+          drawings={activeDrawings()}
+          statusReadout={activeStatusReadout()}
+          telemetry={openbbTelemetry()}
+          onSelectTab={(tab) => {
+            setRightSidebarTab(tab);
+            setTimeout(() => controllers.forEach((c) => c.resize()), 35);
+          }}
+          onSelectSymbol={(sym) => {
+            if (!watchlist().some((w) => w.ticker === sym.ticker)) {
+              setWatchlist((prev) => [sym, ...prev]);
+            }
+            void applyMarketChange(sym, activePeriod());
+          }}
+          onAddSymbolClick={() => setSymbolModalMode('switch')}
+          onOpenAlertModal={() => setAlertModalOpen(true)}
+          onDeleteAlert={(id) => {
+            setAlerts((prev) => prev.filter((a) => a.id !== id));
+            scheduleAutosave();
+          }}
+          onToggleIndicatorVisibility={(id) => {
+            activeCtrl()?.toggleIndicatorVisibility(id);
+            scheduleAutosave();
+          }}
+          onOpenIndicatorSettings={(item) => {
+            const handle = activeCtrl()?.getIndicatorHandle(item.id);
+            if (handle) setEditingIndicatorHandle(handle);
+          }}
+          onRemoveIndicator={(id) => {
+            activeCtrl()?.removeIndicator(id);
+            scheduleAutosave();
+          }}
+          onOpenIndicatorModal={() => setIndicatorModalOpen(true)}
+          onRemoveDrawing={(id) => {
+            activeCtrl()?.removeDrawing(id);
+            scheduleAutosave();
+          }}
+          onClearAllDrawings={() => {
+            activeCtrl()?.clearAllDrawings();
+            scheduleAutosave();
+          }}
+          onOpenDataHub={() => setOpenbbModalOpen(true)}
+        />
       </div>
 
       {/* ══ Modals ══ */}

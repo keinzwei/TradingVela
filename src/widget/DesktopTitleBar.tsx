@@ -45,12 +45,12 @@ const DesktopTitleBar: Component<DesktopTitleBarProps> = (props) => {
         <button
           type="button"
           class="tv-brand-badge"
-          title="TradingVela Desktop v1.2 — Powered by Vela™ + PineTS + OpenBB"
+          title="TradingVela Desktop v1.3 — Powered by Vela™ + PineTS + OpenBB"
           onClick={() => setMenuOpen((v) => !v)}
         >
           <span class="tv-brand-logo">TV</span>
           <span>TradingVela</span>
-          <span class="tv-version-tag">v1.2</span>
+          <span class="tv-version-tag">v1.3</span>
         </button>
 
         <button
@@ -69,7 +69,7 @@ const DesktopTitleBar: Component<DesktopTitleBarProps> = (props) => {
             class="tv-dropdown-menu"
             style={{ position: 'fixed', top: '35px', left: '8px', 'z-index': '9999' }}
           >
-            <div class="tv-menu-section">TradingVela Desktop v1.2</div>
+            <div class="tv-menu-section">TradingVela Desktop v1.3</div>
             <div class="tv-menu-item" onClick={() => { props.onNewTab(); setMenuOpen(false); }}>
               <span class="tv-menu-item-left">New Chart Tab (AAPL · 1D)</span>
               <span class="tv-menu-shortcut">Ctrl+T</span>
@@ -84,7 +84,7 @@ const DesktopTitleBar: Component<DesktopTitleBarProps> = (props) => {
             </div>
             <div class="tv-menu-sep" />
             <div class="tv-menu-item" onClick={() => { props.onOpenDataSettings(); setMenuOpen(false); }}>
-              <span class="tv-menu-item-left">OpenBB Multi-Source Data Settings…</span>
+              <span class="tv-menu-item-left">Live WS / Real-Time Data Hub…</span>
             </div>
             <div class="tv-menu-item" onClick={() => { props.onToggleTheme(); setMenuOpen(false); }}>
               <span class="tv-menu-item-left">

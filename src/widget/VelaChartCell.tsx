@@ -179,60 +179,81 @@ const VelaChartCell: Component<VelaChartCellProps> = (props) => {
         <Loading />
       </Show>
 
-      {/* TradingView Top-Left OHLCV Status Line */}
-      <div class="tv-ohlcv-statusline">
-        <button
-          type="button"
-          class="tv-sl-chip"
-          onClick={(e) => {
-            e.stopPropagation();
-            props.onActivate();
-            props.onSymbolTitleClick();
-          }}
-          title="Click to search symbol"
-        >
-          <span class="tv-sl-title">{symbol().name ?? symbol().ticker}</span>
-          <span class="tv-sl-dot-sep">·</span>
-          <span class="tv-sl-meta">{period().text}</span>
-          <span class="tv-sl-dot-sep">·</span>
-          <span class="tv-sl-meta">{symbol().exchange ?? 'OPENBB'}</span>
-          <span class="tv-sl-live-dot" title="OpenBB Multi-Source Real-Time Feed Active" />
-        </button>
+      {/* TradingView Top-Left OHLCV Status Line + Floating SELL/BUY Pill */}
+      <div class="tv-ohlcv-stack">
+        <div class="tv-ohlcv-statusline">
+          <button
+            type="button"
+            class="tv-sl-chip"
+            onClick={(e) => {
+              e.stopPropagation();
+              props.onActivate();
+              props.onSymbolTitleClick();
+            }}
+            title="Click to search symbol"
+          >
+            <span class="tv-sl-title">{symbol().name ?? symbol().ticker}</span>
+            <span class="tv-sl-dot-sep">·</span>
+            <span class="tv-sl-meta">{period().text}</span>
+            <span class="tv-sl-dot-sep">·</span>
+            <span class="tv-sl-meta">{symbol().exchange ?? 'LIVE · WS'}</span>
+            <span class="tv-sl-live-dot" title="Live WS • 0ms Push Real-Time Feed Active" />
+          </button>
+
+          <Show when={status().close != null}>
+            <div class="tv-sl-values">
+              <span>
+                <span class="lbl">O</span>
+                <span class={`val ${dirClass()}`}>{fmtPrice(status().open, prec())}</span>
+              </span>
+              <span>
+                <span class="lbl">H</span>
+                <span class={`val ${dirClass()}`}>{fmtPrice(status().high, prec())}</span>
+              </span>
+              <span>
+                <span class="lbl">L</span>
+                <span class={`val ${dirClass()}`}>{fmtPrice(status().low, prec())}</span>
+              </span>
+              <span>
+                <span class="lbl">C</span>
+                <span class={`val ${dirClass()}`}>{fmtPrice(status().close, prec())}</span>
+              </span>
+              <Show when={status().change != null}>
+                <span class={`val ${dirClass()}`}>
+                  {(status().change ?? 0) >= 0 ? '+' : ''}
+                  {fmtPrice(status().change, prec())} ({(status().changePercent ?? 0) >= 0 ? '+' : ''}
+                  {(status().changePercent ?? 0).toFixed(2)}%)
+                </span>
+              </Show>
+              <Show when={status().volume != null && (status().volume ?? 0) > 0}>
+                <span>
+                  <span class="lbl">Vol</span>
+                  <span class={`val ${dirClass()}`}>{fmtVol(status().volume)}</span>
+                </span>
+              </Show>
+            </div>
+          </Show>
+        </div>
 
         <Show when={status().close != null}>
-          <div class="tv-sl-values">
-            <span>
-              <span class="lbl">O</span>
-              <span class={`val ${dirClass()}`}>{fmtPrice(status().open, prec())}</span>
-            </span>
-            <span>
-              <span class="lbl">H</span>
-              <span class={`val ${dirClass()}`}>{fmtPrice(status().high, prec())}</span>
-            </span>
-            <span>
-              <span class="lbl">L</span>
-              <span class={`val ${dirClass()}`}>{fmtPrice(status().low, prec())}</span>
-            </span>
-            <span>
-              <span class="lbl">C</span>
-              <span class={`val ${dirClass()}`}>{fmtPrice(status().close, prec())}</span>
-            </span>
-            <Show when={status().change != null}>
-              <span class={`val ${dirClass()}`}>
-                {(status().change ?? 0) >= 0 ? '+' : ''}
-                {fmtPrice(status().change, prec())} ({(status().changePercent ?? 0) >= 0 ? '+' : ''}
-                {(status().changePercent ?? 0).toFixed(2)}%)
-              </span>
-            </Show>
-            <Show when={status().volume != null && (status().volume ?? 0) > 0}>
-              <span>
-                <span class="lbl">Vol</span>
-                <span class={`val ${dirClass()}`}>{fmtVol(status().volume)}</span>
-              </span>
-            </Show>
+          <div class="tv-floating-trade-row">
+            <div class="tv-trade-pill sell" title="Live Bid / Reference Sell Price">
+              <span class="tp-price">{fmtPrice(status().close, prec())}</span>
+              <span class="tp-lbl">SELL</span>
+            </div>
+            <span class="tv-trade-spread">0.00</span>
+            <div class="tv-trade-pill buy" title="Live Ask / Reference Buy Price">
+              <span class="tp-price">{fmtPrice(status().close, prec())}</span>
+              <span class="tp-lbl">BUY</span>
+            </div>
           </div>
         </Show>
       </div>
+
+      {/* TradingView Top-Right Price-Scale Currency Pill */}
+      <Show when={symbol().priceCurrency}>
+        <div class="tv-currency-badge">{symbol().priceCurrency}</div>
+      </Show>
 
       {/* Floating TradingView Bar Replay Transport Controls */}
       <Show when={replayState().active}>

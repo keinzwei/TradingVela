@@ -2,14 +2,18 @@ import type { DrawingsDocument, DrawingTypeKey, SnapMode, StrategyTrade } from '
 
 export type OpenBBProviderKey = 'yfinance' | 'cboe' | 'fmp' | 'polygon' | 'tiingo' | 'alpha_vantage';
 export type OpenBBConsensusMode = 'median' | 'freshest' | 'priority';
+export type LiveWsStatus = 'connected' | 'reconnecting' | 'fallback-http';
 
 export interface OpenBBConfig {
   baseUrl: string;
   providers: OpenBBProviderKey[];
   consensusMode: OpenBBConsensusMode;
+  /** Background consensus & calibration interval (ms) when Live WS is active (default 5000ms) */
   pollIntervalMs: number;
   autoStartLocal: boolean;
   enableDirectFallback: boolean;
+  /** Layer 1 zero-API-key public WebSocket push (TradingView + Yahoo Finance), enabled by default */
+  enablePublicWebSocket?: boolean;
 }
 
 export interface OpenBBSourceQuote {
@@ -20,13 +24,17 @@ export interface OpenBBSourceQuote {
   low?: number;
   volume?: number;
   latencyMs: number;
-  via: 'openbb' | 'direct';
+  via: 'ws' | 'openbb' | 'direct';
   timestamp: number;
 }
 
 export interface OpenBBFeedTelemetry {
   ticker: string;
-  mode: 'openbb-multi' | 'openbb-hybrid' | 'direct-fallback';
+  mode: 'live-ws' | 'openbb-multi' | 'openbb-hybrid' | 'direct-fallback';
+  wsStatus: LiveWsStatus;
+  wsProviders: string[];
+  wsTickCount: number;
+  wsLastTickAt: number;
   consensusPrice: number | null;
   activeSources: OpenBBSourceQuote[];
   attemptedCount: number;
@@ -184,7 +192,7 @@ export interface PersistedCellState {
 }
 
 export interface PersistedWorkspaceLayout {
-  version: '1.2';
+  version: '1.2' | '1.3';
   schemaRevision: number;
   savedAt: number;
   theme: 'dark' | 'light';

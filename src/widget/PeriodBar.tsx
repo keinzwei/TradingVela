@@ -109,13 +109,12 @@ const PeriodBar: Component<PeriodBarProps> = (props) => {
           </svg>
         </button>
 
-        {/* Symbol Search Trigger */}
-        <button type="button" class="tv-tb-btn symbol-btn" title="Symbol Search" onClick={props.onSymbolClick}>
-          <span class="tv-sym-avatar">{(props.symbol.shortName ?? props.symbol.ticker).slice(0, 2)}</span>
-          <span>{props.symbol.shortName ?? props.symbol.ticker}</span>
-          <Show when={props.symbol.exchange}>
-            <span class="tv-sym-exchange">{props.symbol.exchange}</span>
-          </Show>
+        {/* TradingView Pill Symbol Search Trigger */}
+        <button type="button" class="tv-tb-btn symbol-btn tv-symbol-pill" title="Symbol Search" onClick={props.onSymbolClick}>
+          <span class="tv-pill-ticker">{props.symbol.shortName ?? props.symbol.ticker}</span>
+          <svg class="tv-pill-icon" viewBox="0 0 18 18" fill="currentColor">
+            <path d="M5 3h1.3v2.5H7.5v6H6.3V15H5v-3.5H3.8v-6H5V3Zm6.5 2h1.3v3H14v5h-1.2v2h-1.3v-2h-1.2V8h1.2V5Z" />
+          </svg>
         </button>
 
         {/* Compare Symbol (+) */}

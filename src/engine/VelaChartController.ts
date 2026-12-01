@@ -38,10 +38,10 @@ export const TV_DARK_VELA_THEME = createTheme({
   radius: 'sm',
   font: "-apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif",
   colors: {
-    background: '#131722',
+    background: '#0f1218',
     text: '#d1d4dc',
-    grid: '#1e222d',
-    border: '#2a2e39',
+    grid: '#181c26',
+    border: '#232836',
     up: '#089981',
     down: '#f23645',
   },

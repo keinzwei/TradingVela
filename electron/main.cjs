@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, nativeImage, screen, net } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, nativeImage, screen, net, session } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const dns = require('node:dns');
@@ -314,6 +314,42 @@ async function configureCloudflareDoH() {
   }
 }
 
+const BROWSER_USER_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36';
+
+/**
+ * Inject valid browser Origin, Referer, and User-Agent headers for TradingView and
+ * Yahoo Finance WebSocket/HTTP requests so public zero-key real-time streams are not
+ * rejected by upstream CORS/Origin checks.
+ */
+function configureRealtimeWebSocketHeaders() {
+  const filter = {
+    urls: [
+      'https://*.tradingview.com/*',
+      'wss://*.tradingview.com/*',
+      'https://*.yahoo.com/*',
+      'wss://*.yahoo.com/*',
+    ],
+  };
+
+  session.defaultSession.webRequest.onBeforeSendHeaders(filter, (details, callback) => {
+    const requestHeaders = { ...details.requestHeaders };
+    const url = String(details.url || '').toLowerCase();
+
+    if (url.includes('tradingview.com')) {
+      requestHeaders['Origin'] = 'https://www.tradingview.com';
+      requestHeaders['Referer'] = 'https://www.tradingview.com/';
+      requestHeaders['User-Agent'] = BROWSER_USER_AGENT;
+    } else if (url.includes('yahoo.com')) {
+      requestHeaders['Origin'] = 'https://finance.yahoo.com';
+      requestHeaders['Referer'] = 'https://finance.yahoo.com/';
+      requestHeaders['User-Agent'] = BROWSER_USER_AGENT;
+    }
+
+    callback({ cancel: false, requestHeaders });
+  });
+}
+
 function createWindow() {
   const workArea = screen.getPrimaryDisplay().workAreaSize;
   const savedBounds = loadWindowBounds();
@@ -332,7 +368,7 @@ function createWindow() {
     backgroundColor: '#ffffff',
     icon: path.join(__dirname, 'icon.png'),
     show: false,
-    title: 'TradingVela Desktop v1.2',
+    title: 'TradingVela Desktop v1.3',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -591,6 +627,7 @@ ipcMain.handle('shell:openExternal', (_event, url) => {
 });
 
 app.whenReady().then(async () => {
+  configureRealtimeWebSocketHeaders();
   await configureCloudflareDoH();
   createWindow();
 

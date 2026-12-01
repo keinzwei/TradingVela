@@ -7,6 +7,7 @@ import type {
   SymbolInfo as VelaSymbolInfo,
 } from '@luxalgo/vela';
 import { fetchMarketJson } from '../netClient';
+import { publicRealtimeWsHub, type RealtimeTick } from './PublicRealtimeWebSocketHub';
 import type {
   OpenBBConfig,
   OpenBBFeedTelemetry,
@@ -36,375 +37,293 @@ export const DEFAULT_OPENBB_CONFIG: OpenBBConfig = {
   baseUrl: 'http://127.0.0.1:6900',
   providers: ['yfinance', 'cboe', 'fmp', 'polygon', 'tiingo', 'alpha_vantage'],
   consensusMode: 'median',
-  pollIntervalMs: 2500,
+  pollIntervalMs: 5000,
   autoStartLocal: true,
   enableDirectFallback: true,
+  enablePublicWebSocket: true,
 };
 
 export const OPENBB_GLOBAL_INSTRUMENTS: OpenBBInstrumentConfig[] = [
+  // ── Metals & Commodities ───────────────────────────────────────────────────
   {
-    info: {
-      ticker: 'XAUUSD',
-      velaSymbol: 'openbb:XAUUSD',
-      shortName: 'XAUUSD',
-      name: 'Gold Spot / U.S. Dollar',
-      exchange: 'OPENBB',
-      market: 'commodity',
-      pricePrecision: 2,
-      volumePrecision: 0,
-      priceCurrency: 'USD',
-    },
-    assetClass: 'commodity',
-    openbbSymbol: 'XAUUSD',
-    yahooTicker: 'GC=F',
-    tvTicker: 'OANDA:XAUUSD',
-    binanceProxy: 'PAXGUSDT',
-    calibrateToSpot: true,
-    timezone: 'Etc/UTC',
+    info: { ticker: 'XAUUSD', velaSymbol: 'openbb:XAUUSD', shortName: 'XAUUSD', name: 'Gold Spot / U.S. Dollar', exchange: 'OANDA · WS', market: 'commodity', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'commodity', openbbSymbol: 'XAUUSD', yahooTicker: 'GC=F', tvTicker: 'OANDA:XAUUSD', binanceProxy: 'PAXGUSDT', calibrateToSpot: true, timezone: 'Etc/UTC',
   },
   {
-    info: {
-      ticker: 'XAGUSD',
-      velaSymbol: 'openbb:XAGUSD',
-      shortName: 'XAGUSD',
-      name: 'Silver Spot / U.S. Dollar',
-      exchange: 'OPENBB',
-      market: 'commodity',
-      pricePrecision: 3,
-      volumePrecision: 0,
-      priceCurrency: 'USD',
-    },
-    assetClass: 'commodity',
-    openbbSymbol: 'XAGUSD',
-    yahooTicker: 'SI=F',
-    tvTicker: 'OANDA:XAGUSD',
-    calibrateToSpot: true,
-    timezone: 'Etc/UTC',
+    info: { ticker: 'XAGUSD', velaSymbol: 'openbb:XAGUSD', shortName: 'XAGUSD', name: 'Silver Spot / U.S. Dollar', exchange: 'OANDA · WS', market: 'commodity', pricePrecision: 3, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'commodity', openbbSymbol: 'XAGUSD', yahooTicker: 'SI=F', tvTicker: 'OANDA:XAGUSD', calibrateToSpot: true, timezone: 'Etc/UTC',
   },
   {
-    info: {
-      ticker: 'USOIL',
-      velaSymbol: 'openbb:USOIL',
-      shortName: 'USOIL',
-      name: 'WTI Crude Oil Spot',
-      exchange: 'OPENBB',
-      market: 'commodity',
-      pricePrecision: 2,
-      volumePrecision: 0,
-      priceCurrency: 'USD',
-    },
-    assetClass: 'commodity',
-    openbbSymbol: 'CL=F',
-    yahooTicker: 'CL=F',
-    tvTicker: 'TVC:USOIL',
-    calibrateToSpot: true,
-    timezone: 'America/New_York',
+    info: { ticker: 'USOIL', velaSymbol: 'openbb:USOIL', shortName: 'USOIL', name: 'WTI Crude Oil Spot', exchange: 'TVC · WS', market: 'commodity', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'commodity', openbbSymbol: 'CL=F', yahooTicker: 'CL=F', tvTicker: 'TVC:USOIL', calibrateToSpot: true, timezone: 'America/New_York',
   },
   {
-    info: {
-      ticker: 'EURUSD',
-      velaSymbol: 'openbb:EURUSD',
-      shortName: 'EURUSD',
-      name: 'Euro / U.S. Dollar',
-      exchange: 'OPENBB',
-      market: 'forex',
-      pricePrecision: 5,
-      volumePrecision: 0,
-      priceCurrency: 'USD',
-    },
-    assetClass: 'forex',
-    openbbSymbol: 'EURUSD',
-    yahooTicker: 'EURUSD=X',
-    tvTicker: 'FX_IDC:EURUSD',
-    timezone: 'Etc/UTC',
+    info: { ticker: 'UKOIL', velaSymbol: 'openbb:UKOIL', shortName: 'UKOIL', name: 'Brent Crude Oil Spot', exchange: 'TVC · WS', market: 'commodity', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'commodity', openbbSymbol: 'BZ=F', yahooTicker: 'BZ=F', tvTicker: 'TVC:UKOIL', calibrateToSpot: true, timezone: 'Etc/UTC',
   },
   {
-    info: {
-      ticker: 'GBPUSD',
-      velaSymbol: 'openbb:GBPUSD',
-      shortName: 'GBPUSD',
-      name: 'British Pound / U.S. Dollar',
-      exchange: 'OPENBB',
-      market: 'forex',
-      pricePrecision: 5,
-      volumePrecision: 0,
-      priceCurrency: 'USD',
-    },
-    assetClass: 'forex',
-    openbbSymbol: 'GBPUSD',
-    yahooTicker: 'GBPUSD=X',
-    tvTicker: 'FX_IDC:GBPUSD',
-    timezone: 'Etc/UTC',
+    info: { ticker: 'NATGAS', velaSymbol: 'openbb:NATGAS', shortName: 'NATGAS', name: 'Natural Gas (Henry Hub)', exchange: 'OANDA · WS', market: 'commodity', pricePrecision: 3, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'commodity', openbbSymbol: 'NG=F', yahooTicker: 'NG=F', tvTicker: 'OANDA:NATGASUSD', calibrateToSpot: true, timezone: 'America/New_York',
   },
   {
-    info: {
-      ticker: 'USDJPY',
-      velaSymbol: 'openbb:USDJPY',
-      shortName: 'USDJPY',
-      name: 'U.S. Dollar / Japanese Yen',
-      exchange: 'OPENBB',
-      market: 'forex',
-      pricePrecision: 3,
-      volumePrecision: 0,
-      priceCurrency: 'JPY',
-    },
-    assetClass: 'forex',
-    openbbSymbol: 'USDJPY',
-    yahooTicker: 'USDJPY=X',
-    tvTicker: 'FX_IDC:USDJPY',
-    timezone: 'Etc/UTC',
+    info: { ticker: 'COPPER', velaSymbol: 'openbb:COPPER', shortName: 'COPPER', name: 'Copper Spot / U.S. Dollar', exchange: 'OANDA · WS', market: 'commodity', pricePrecision: 4, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'commodity', openbbSymbol: 'HG=F', yahooTicker: 'HG=F', tvTicker: 'OANDA:XCUUSD', calibrateToSpot: true, timezone: 'America/New_York',
   },
   {
-    info: {
-      ticker: 'AUDUSD',
-      velaSymbol: 'openbb:AUDUSD',
-      shortName: 'AUDUSD',
-      name: 'Australian Dollar / U.S. Dollar',
-      exchange: 'OPENBB',
-      market: 'forex',
-      pricePrecision: 5,
-      volumePrecision: 0,
-      priceCurrency: 'USD',
-    },
-    assetClass: 'forex',
-    openbbSymbol: 'AUDUSD',
-    yahooTicker: 'AUDUSD=X',
-    tvTicker: 'FX_IDC:AUDUSD',
-    timezone: 'Etc/UTC',
+    info: { ticker: 'XPTUSD', velaSymbol: 'openbb:XPTUSD', shortName: 'XPTUSD', name: 'Platinum Spot / U.S. Dollar', exchange: 'OANDA · WS', market: 'commodity', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'commodity', openbbSymbol: 'PL=F', yahooTicker: 'PL=F', tvTicker: 'OANDA:XPTUSD', calibrateToSpot: true, timezone: 'Etc/UTC',
+  },
+
+  // ── Major & Cross Forex ────────────────────────────────────────────────────
+  {
+    info: { ticker: 'EURUSD', velaSymbol: 'openbb:EURUSD', shortName: 'EURUSD', name: 'Euro / U.S. Dollar', exchange: 'OANDA · WS', market: 'forex', pricePrecision: 5, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'forex', openbbSymbol: 'EURUSD', yahooTicker: 'EURUSD=X', tvTicker: 'OANDA:EURUSD', timezone: 'Etc/UTC',
   },
   {
-    info: {
-      ticker: 'USDIDR',
-      velaSymbol: 'openbb:USDIDR',
-      shortName: 'USDIDR',
-      name: 'U.S. Dollar / Indonesian Rupiah',
-      exchange: 'OPENBB',
-      market: 'forex',
-      pricePrecision: 0,
-      volumePrecision: 0,
-      priceCurrency: 'IDR',
-    },
-    assetClass: 'forex',
-    openbbSymbol: 'USDIDR',
-    yahooTicker: 'IDR=X',
-    tvTicker: 'FX_IDC:USDIDR',
-    timezone: 'Asia/Jakarta',
+    info: { ticker: 'GBPUSD', velaSymbol: 'openbb:GBPUSD', shortName: 'GBPUSD', name: 'British Pound / U.S. Dollar', exchange: 'OANDA · WS', market: 'forex', pricePrecision: 5, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'forex', openbbSymbol: 'GBPUSD', yahooTicker: 'GBPUSD=X', tvTicker: 'OANDA:GBPUSD', timezone: 'Etc/UTC',
   },
   {
-    info: {
-      ticker: 'DXY',
-      velaSymbol: 'openbb:DXY',
-      shortName: 'DXY',
-      name: 'U.S. Dollar Currency Index',
-      exchange: 'OPENBB',
-      market: 'index',
-      pricePrecision: 3,
-      volumePrecision: 0,
-      priceCurrency: 'USD',
-    },
-    assetClass: 'index',
-    openbbSymbol: 'DX-Y.NYB',
-    yahooTicker: 'DX-Y.NYB',
-    tvTicker: 'TVC:DXY',
-    timezone: 'America/New_York',
+    info: { ticker: 'USDJPY', velaSymbol: 'openbb:USDJPY', shortName: 'USDJPY', name: 'U.S. Dollar / Japanese Yen', exchange: 'OANDA · WS', market: 'forex', pricePrecision: 3, volumePrecision: 0, priceCurrency: 'JPY' },
+    assetClass: 'forex', openbbSymbol: 'USDJPY', yahooTicker: 'USDJPY=X', tvTicker: 'OANDA:USDJPY', timezone: 'Etc/UTC',
   },
   {
-    info: {
-      ticker: 'NAS100',
-      velaSymbol: 'openbb:NAS100',
-      shortName: 'NAS100',
-      name: 'US Nasdaq 100 Index',
-      exchange: 'OPENBB',
-      market: 'index',
-      pricePrecision: 2,
-      volumePrecision: 0,
-      priceCurrency: 'USD',
-    },
-    assetClass: 'index',
-    openbbSymbol: '^NDX',
-    yahooTicker: '^NDX',
-    tvTicker: 'NASDAQ:NDX',
-    timezone: 'America/New_York',
+    info: { ticker: 'AUDUSD', velaSymbol: 'openbb:AUDUSD', shortName: 'AUDUSD', name: 'Australian Dollar / U.S. Dollar', exchange: 'OANDA · WS', market: 'forex', pricePrecision: 5, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'forex', openbbSymbol: 'AUDUSD', yahooTicker: 'AUDUSD=X', tvTicker: 'OANDA:AUDUSD', timezone: 'Etc/UTC',
   },
   {
-    info: {
-      ticker: 'SPX500',
-      velaSymbol: 'openbb:SPX500',
-      shortName: 'SPX500',
-      name: 'S&P 500 Index',
-      exchange: 'OPENBB',
-      market: 'index',
-      pricePrecision: 2,
-      volumePrecision: 0,
-      priceCurrency: 'USD',
-    },
-    assetClass: 'index',
-    openbbSymbol: '^GSPC',
-    yahooTicker: '^GSPC',
-    tvTicker: 'SP:SPX',
-    timezone: 'America/New_York',
+    info: { ticker: 'USDCHF', velaSymbol: 'openbb:USDCHF', shortName: 'USDCHF', name: 'U.S. Dollar / Swiss Franc', exchange: 'OANDA · WS', market: 'forex', pricePrecision: 5, volumePrecision: 0, priceCurrency: 'CHF' },
+    assetClass: 'forex', openbbSymbol: 'USDCHF', yahooTicker: 'USDCHF=X', tvTicker: 'OANDA:USDCHF', timezone: 'Etc/UTC',
   },
   {
-    info: {
-      ticker: 'NVDA',
-      velaSymbol: 'openbb:NVDA',
-      shortName: 'NVDA',
-      name: 'NVIDIA Corporation',
-      exchange: 'OPENBB',
-      market: 'stocks',
-      pricePrecision: 2,
-      volumePrecision: 0,
-      priceCurrency: 'USD',
-    },
-    assetClass: 'equity',
-    openbbSymbol: 'NVDA',
-    yahooTicker: 'NVDA',
-    tvTicker: 'NASDAQ:NVDA',
-    timezone: 'America/New_York',
+    info: { ticker: 'USDCAD', velaSymbol: 'openbb:USDCAD', shortName: 'USDCAD', name: 'U.S. Dollar / Canadian Dollar', exchange: 'OANDA · WS', market: 'forex', pricePrecision: 5, volumePrecision: 0, priceCurrency: 'CAD' },
+    assetClass: 'forex', openbbSymbol: 'USDCAD', yahooTicker: 'USDCAD=X', tvTicker: 'OANDA:USDCAD', timezone: 'Etc/UTC',
   },
   {
-    info: {
-      ticker: 'AAPL',
-      velaSymbol: 'openbb:AAPL',
-      shortName: 'AAPL',
-      name: 'Apple Inc.',
-      exchange: 'OPENBB',
-      market: 'stocks',
-      pricePrecision: 2,
-      volumePrecision: 0,
-      priceCurrency: 'USD',
-    },
-    assetClass: 'equity',
-    openbbSymbol: 'AAPL',
-    yahooTicker: 'AAPL',
-    tvTicker: 'NASDAQ:AAPL',
-    timezone: 'America/New_York',
+    info: { ticker: 'NZDUSD', velaSymbol: 'openbb:NZDUSD', shortName: 'NZDUSD', name: 'New Zealand Dollar / U.S. Dollar', exchange: 'OANDA · WS', market: 'forex', pricePrecision: 5, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'forex', openbbSymbol: 'NZDUSD', yahooTicker: 'NZDUSD=X', tvTicker: 'OANDA:NZDUSD', timezone: 'Etc/UTC',
   },
   {
-    info: {
-      ticker: 'TSLA',
-      velaSymbol: 'openbb:TSLA',
-      shortName: 'TSLA',
-      name: 'Tesla, Inc.',
-      exchange: 'OPENBB',
-      market: 'stocks',
-      pricePrecision: 2,
-      volumePrecision: 0,
-      priceCurrency: 'USD',
-    },
-    assetClass: 'equity',
-    openbbSymbol: 'TSLA',
-    yahooTicker: 'TSLA',
-    tvTicker: 'NASDAQ:TSLA',
-    timezone: 'America/New_York',
+    info: { ticker: 'EURJPY', velaSymbol: 'openbb:EURJPY', shortName: 'EURJPY', name: 'Euro / Japanese Yen', exchange: 'OANDA · WS', market: 'forex', pricePrecision: 3, volumePrecision: 0, priceCurrency: 'JPY' },
+    assetClass: 'forex', openbbSymbol: 'EURJPY', yahooTicker: 'EURJPY=X', tvTicker: 'OANDA:EURJPY', timezone: 'Etc/UTC',
   },
   {
-    info: {
-      ticker: 'MSFT',
-      velaSymbol: 'openbb:MSFT',
-      shortName: 'MSFT',
-      name: 'Microsoft Corporation',
-      exchange: 'OPENBB',
-      market: 'stocks',
-      pricePrecision: 2,
-      volumePrecision: 0,
-      priceCurrency: 'USD',
-    },
-    assetClass: 'equity',
-    openbbSymbol: 'MSFT',
-    yahooTicker: 'MSFT',
-    tvTicker: 'NASDAQ:MSFT',
-    timezone: 'America/New_York',
+    info: { ticker: 'GBPJPY', velaSymbol: 'openbb:GBPJPY', shortName: 'GBPJPY', name: 'British Pound / Japanese Yen', exchange: 'OANDA · WS', market: 'forex', pricePrecision: 3, volumePrecision: 0, priceCurrency: 'JPY' },
+    assetClass: 'forex', openbbSymbol: 'GBPJPY', yahooTicker: 'GBPJPY=X', tvTicker: 'OANDA:GBPJPY', timezone: 'Etc/UTC',
   },
   {
-    info: {
-      ticker: 'BBCA',
-      velaSymbol: 'openbb:BBCA',
-      shortName: 'BBCA',
-      name: 'Bank Central Asia Tbk PT',
-      exchange: 'IDX',
-      market: 'stocks',
-      pricePrecision: 0,
-      volumePrecision: 0,
-      priceCurrency: 'IDR',
-    },
-    assetClass: 'equity',
-    openbbSymbol: 'BBCA.JK',
-    yahooTicker: 'BBCA.JK',
-    tvTicker: 'IDX:BBCA',
-    timezone: 'Asia/Jakarta',
+    info: { ticker: 'EURGBP', velaSymbol: 'openbb:EURGBP', shortName: 'EURGBP', name: 'Euro / British Pound', exchange: 'OANDA · WS', market: 'forex', pricePrecision: 5, volumePrecision: 0, priceCurrency: 'GBP' },
+    assetClass: 'forex', openbbSymbol: 'EURGBP', yahooTicker: 'EURGBP=X', tvTicker: 'OANDA:EURGBP', timezone: 'Etc/UTC',
   },
   {
-    info: {
-      ticker: 'BMRI',
-      velaSymbol: 'openbb:BMRI',
-      shortName: 'BMRI',
-      name: 'Bank Mandiri (Persero) Tbk PT',
-      exchange: 'IDX',
-      market: 'stocks',
-      pricePrecision: 0,
-      volumePrecision: 0,
-      priceCurrency: 'IDR',
-    },
-    assetClass: 'equity',
-    openbbSymbol: 'BMRI.JK',
-    yahooTicker: 'BMRI.JK',
-    tvTicker: 'IDX:BMRI',
-    timezone: 'Asia/Jakarta',
+    info: { ticker: 'AUDJPY', velaSymbol: 'openbb:AUDJPY', shortName: 'AUDJPY', name: 'Australian Dollar / Japanese Yen', exchange: 'OANDA · WS', market: 'forex', pricePrecision: 3, volumePrecision: 0, priceCurrency: 'JPY' },
+    assetClass: 'forex', openbbSymbol: 'AUDJPY', yahooTicker: 'AUDJPY=X', tvTicker: 'OANDA:AUDJPY', timezone: 'Etc/UTC',
   },
   {
-    info: {
-      ticker: 'BBRI',
-      velaSymbol: 'openbb:BBRI',
-      shortName: 'BBRI',
-      name: 'Bank Rakyat Indonesia (Persero) Tbk PT',
-      exchange: 'IDX',
-      market: 'stocks',
-      pricePrecision: 0,
-      volumePrecision: 0,
-      priceCurrency: 'IDR',
-    },
-    assetClass: 'equity',
-    openbbSymbol: 'BBRI.JK',
-    yahooTicker: 'BBRI.JK',
-    tvTicker: 'IDX:BBRI',
-    timezone: 'Asia/Jakarta',
+    info: { ticker: 'USDSGD', velaSymbol: 'openbb:USDSGD', shortName: 'USDSGD', name: 'U.S. Dollar / Singapore Dollar', exchange: 'OANDA · WS', market: 'forex', pricePrecision: 5, volumePrecision: 0, priceCurrency: 'SGD' },
+    assetClass: 'forex', openbbSymbol: 'USDSGD', yahooTicker: 'SGD=X', tvTicker: 'OANDA:USDSGD', timezone: 'Asia/Singapore',
   },
   {
-    info: {
-      ticker: 'TLKM',
-      velaSymbol: 'openbb:TLKM',
-      shortName: 'TLKM',
-      name: 'Telkom Indonesia (Persero) Tbk PT',
-      exchange: 'IDX',
-      market: 'stocks',
-      pricePrecision: 0,
-      volumePrecision: 0,
-      priceCurrency: 'IDR',
-    },
-    assetClass: 'equity',
-    openbbSymbol: 'TLKM.JK',
-    yahooTicker: 'TLKM.JK',
-    tvTicker: 'IDX:TLKM',
-    timezone: 'Asia/Jakarta',
+    info: { ticker: 'USDIDR', velaSymbol: 'openbb:USDIDR', shortName: 'USDIDR', name: 'U.S. Dollar / Indonesian Rupiah', exchange: 'FX · WS', market: 'forex', pricePrecision: 0, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'forex', openbbSymbol: 'USDIDR', yahooTicker: 'IDR=X', tvTicker: 'FX_IDC:USDIDR', timezone: 'Asia/Jakarta',
+  },
+
+  // ── Global Indices ─────────────────────────────────────────────────────────
+  {
+    info: { ticker: 'DXY', velaSymbol: 'openbb:DXY', shortName: 'DXY', name: 'U.S. Dollar Currency Index', exchange: 'TVC · WS', market: 'index', pricePrecision: 3, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'index', openbbSymbol: 'DX-Y.NYB', yahooTicker: 'DX-Y.NYB', tvTicker: 'TVC:DXY', timezone: 'America/New_York',
   },
   {
-    info: {
-      ticker: 'ANTM',
-      velaSymbol: 'openbb:ANTM',
-      shortName: 'ANTM',
-      name: 'Aneka Tambang Tbk PT',
-      exchange: 'IDX',
-      market: 'stocks',
-      pricePrecision: 0,
-      volumePrecision: 0,
-      priceCurrency: 'IDR',
-    },
-    assetClass: 'equity',
-    openbbSymbol: 'ANTM.JK',
-    yahooTicker: 'ANTM.JK',
-    tvTicker: 'IDX:ANTM',
-    timezone: 'Asia/Jakarta',
+    info: { ticker: 'NAS100', velaSymbol: 'openbb:NAS100', shortName: 'NAS100', name: 'US Nasdaq 100 Index', exchange: 'NASDAQ · WS', market: 'index', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'index', openbbSymbol: '^NDX', yahooTicker: '^NDX', tvTicker: 'NASDAQ:NDX', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'SPX500', velaSymbol: 'openbb:SPX500', shortName: 'SPX500', name: 'S&P 500 Index', exchange: 'SP · WS', market: 'index', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'index', openbbSymbol: '^GSPC', yahooTicker: '^GSPC', tvTicker: 'SP:SPX', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'US30', velaSymbol: 'openbb:US30', shortName: 'US30', name: 'Dow Jones Industrial Average', exchange: 'TVC · WS', market: 'index', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'index', openbbSymbol: '^DJI', yahooTicker: '^DJI', tvTicker: 'TVC:DJI', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'US2000', velaSymbol: 'openbb:US2000', shortName: 'US2000', name: 'Russell 2000 Index', exchange: 'TVC · WS', market: 'index', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'index', openbbSymbol: '^RUT', yahooTicker: '^RUT', tvTicker: 'TVC:RUT', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'GER40', velaSymbol: 'openbb:GER40', shortName: 'GER40', name: 'Germany DAX 40 Index', exchange: 'XETR · WS', market: 'index', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'EUR' },
+    assetClass: 'index', openbbSymbol: '^GDAXI', yahooTicker: '^GDAXI', tvTicker: 'XETR:DAX', timezone: 'Europe/Berlin',
+  },
+  {
+    info: { ticker: 'UK100', velaSymbol: 'openbb:UK100', shortName: 'UK100', name: 'UK FTSE 100 Index', exchange: 'TVC · WS', market: 'index', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'GBP' },
+    assetClass: 'index', openbbSymbol: '^FTSE', yahooTicker: '^FTSE', tvTicker: 'TVC:UKX', timezone: 'Europe/London',
+  },
+  {
+    info: { ticker: 'JP225', velaSymbol: 'openbb:JP225', shortName: 'JP225', name: 'Japan Nikkei 225 Index', exchange: 'TVC · WS', market: 'index', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'JPY' },
+    assetClass: 'index', openbbSymbol: '^N225', yahooTicker: '^N225', tvTicker: 'TVC:NI225', timezone: 'Asia/Tokyo',
+  },
+  {
+    info: { ticker: 'HSI', velaSymbol: 'openbb:HSI', shortName: 'HSI', name: 'Hang Seng Index', exchange: 'HSI · WS', market: 'index', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'HKD' },
+    assetClass: 'index', openbbSymbol: '^HSI', yahooTicker: '^HSI', tvTicker: 'HSI:HSI', timezone: 'Asia/Hong_Kong',
+  },
+  {
+    info: { ticker: 'IHSG', velaSymbol: 'openbb:IHSG', shortName: 'IHSG', name: 'IDX Composite Index (JKSE)', exchange: 'IDX · WS', market: 'index', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'index', openbbSymbol: '^JKSE', yahooTicker: '^JKSE', tvTicker: 'IDX:COMPOSITE', timezone: 'Asia/Jakarta',
+  },
+
+  // ── US Equities & ETFs (NASDAQ / NYSE / AMEX) ──────────────────────────────
+  {
+    info: { ticker: 'AAPL', velaSymbol: 'openbb:AAPL', shortName: 'AAPL', name: 'Apple Inc.', exchange: 'NASDAQ · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'AAPL', yahooTicker: 'AAPL', tvTicker: 'NASDAQ:AAPL', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'NVDA', velaSymbol: 'openbb:NVDA', shortName: 'NVDA', name: 'NVIDIA Corporation', exchange: 'NASDAQ · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'NVDA', yahooTicker: 'NVDA', tvTicker: 'NASDAQ:NVDA', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'MSFT', velaSymbol: 'openbb:MSFT', shortName: 'MSFT', name: 'Microsoft Corporation', exchange: 'NASDAQ · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'MSFT', yahooTicker: 'MSFT', tvTicker: 'NASDAQ:MSFT', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'TSLA', velaSymbol: 'openbb:TSLA', shortName: 'TSLA', name: 'Tesla, Inc.', exchange: 'NASDAQ · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'TSLA', yahooTicker: 'TSLA', tvTicker: 'NASDAQ:TSLA', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'AMZN', velaSymbol: 'openbb:AMZN', shortName: 'AMZN', name: 'Amazon.com, Inc.', exchange: 'NASDAQ · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'AMZN', yahooTicker: 'AMZN', tvTicker: 'NASDAQ:AMZN', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'GOOGL', velaSymbol: 'openbb:GOOGL', shortName: 'GOOGL', name: 'Alphabet Inc. (Google)', exchange: 'NASDAQ · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'GOOGL', yahooTicker: 'GOOGL', tvTicker: 'NASDAQ:GOOGL', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'META', velaSymbol: 'openbb:META', shortName: 'META', name: 'Meta Platforms, Inc.', exchange: 'NASDAQ · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'META', yahooTicker: 'META', tvTicker: 'NASDAQ:META', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'AMD', velaSymbol: 'openbb:AMD', shortName: 'AMD', name: 'Advanced Micro Devices, Inc.', exchange: 'NASDAQ · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'AMD', yahooTicker: 'AMD', tvTicker: 'NASDAQ:AMD', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'AVGO', velaSymbol: 'openbb:AVGO', shortName: 'AVGO', name: 'Broadcom Inc.', exchange: 'NASDAQ · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'AVGO', yahooTicker: 'AVGO', tvTicker: 'NASDAQ:AVGO', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'NFLX', velaSymbol: 'openbb:NFLX', shortName: 'NFLX', name: 'Netflix, Inc.', exchange: 'NASDAQ · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'NFLX', yahooTicker: 'NFLX', tvTicker: 'NASDAQ:NFLX', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'PLTR', velaSymbol: 'openbb:PLTR', shortName: 'PLTR', name: 'Palantir Technologies Inc.', exchange: 'NASDAQ · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'PLTR', yahooTicker: 'PLTR', tvTicker: 'NASDAQ:PLTR', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'COIN', velaSymbol: 'openbb:COIN', shortName: 'COIN', name: 'Coinbase Global, Inc.', exchange: 'NASDAQ · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'COIN', yahooTicker: 'COIN', tvTicker: 'NASDAQ:COIN', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'MSTR', velaSymbol: 'openbb:MSTR', shortName: 'MSTR', name: 'Strategy (MicroStrategy Inc.)', exchange: 'NASDAQ · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'MSTR', yahooTicker: 'MSTR', tvTicker: 'NASDAQ:MSTR', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'INTC', velaSymbol: 'openbb:INTC', shortName: 'INTC', name: 'Intel Corporation', exchange: 'NASDAQ · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'INTC', yahooTicker: 'INTC', tvTicker: 'NASDAQ:INTC', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'SPY', velaSymbol: 'openbb:SPY', shortName: 'SPY', name: 'SPDR S&P 500 ETF Trust', exchange: 'AMEX · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'SPY', yahooTicker: 'SPY', tvTicker: 'AMEX:SPY', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'QQQ', velaSymbol: 'openbb:QQQ', shortName: 'QQQ', name: 'Invesco QQQ Trust (Nasdaq-100 ETF)', exchange: 'NASDAQ · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'QQQ', yahooTicker: 'QQQ', tvTicker: 'NASDAQ:QQQ', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'JPM', velaSymbol: 'openbb:JPM', shortName: 'JPM', name: 'JPMorgan Chase & Co.', exchange: 'NYSE · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'JPM', yahooTicker: 'JPM', tvTicker: 'NYSE:JPM', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'V', velaSymbol: 'openbb:V', shortName: 'V', name: 'Visa Inc.', exchange: 'NYSE · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'V', yahooTicker: 'V', tvTicker: 'NYSE:V', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'DIS', velaSymbol: 'openbb:DIS', shortName: 'DIS', name: 'The Walt Disney Company', exchange: 'NYSE · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'DIS', yahooTicker: 'DIS', tvTicker: 'NYSE:DIS', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'BA', velaSymbol: 'openbb:BA', shortName: 'BA', name: 'The Boeing Company', exchange: 'NYSE · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'BA', yahooTicker: 'BA', tvTicker: 'NYSE:BA', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'XOM', velaSymbol: 'openbb:XOM', shortName: 'XOM', name: 'Exxon Mobil Corporation', exchange: 'NYSE · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'XOM', yahooTicker: 'XOM', tvTicker: 'NYSE:XOM', timezone: 'America/New_York',
+  },
+  {
+    info: { ticker: 'WMT', velaSymbol: 'openbb:WMT', shortName: 'WMT', name: 'Walmart Inc.', exchange: 'NYSE · WS', market: 'stocks', pricePrecision: 2, volumePrecision: 0, priceCurrency: 'USD' },
+    assetClass: 'equity', openbbSymbol: 'WMT', yahooTicker: 'WMT', tvTicker: 'NYSE:WMT', timezone: 'America/New_York',
+  },
+
+  // ── Indonesia Stock Exchange (IDX) ─────────────────────────────────────────
+  {
+    info: { ticker: 'BBCA', velaSymbol: 'openbb:BBCA', shortName: 'BBCA', name: 'Bank Central Asia Tbk PT', exchange: 'IDX · WS', market: 'stocks', pricePrecision: 0, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'equity', openbbSymbol: 'BBCA.JK', yahooTicker: 'BBCA.JK', tvTicker: 'IDX:BBCA', timezone: 'Asia/Jakarta',
+  },
+  {
+    info: { ticker: 'BMRI', velaSymbol: 'openbb:BMRI', shortName: 'BMRI', name: 'Bank Mandiri (Persero) Tbk PT', exchange: 'IDX · WS', market: 'stocks', pricePrecision: 0, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'equity', openbbSymbol: 'BMRI.JK', yahooTicker: 'BMRI.JK', tvTicker: 'IDX:BMRI', timezone: 'Asia/Jakarta',
+  },
+  {
+    info: { ticker: 'BBRI', velaSymbol: 'openbb:BBRI', shortName: 'BBRI', name: 'Bank Rakyat Indonesia (Persero) Tbk PT', exchange: 'IDX · WS', market: 'stocks', pricePrecision: 0, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'equity', openbbSymbol: 'BBRI.JK', yahooTicker: 'BBRI.JK', tvTicker: 'IDX:BBRI', timezone: 'Asia/Jakarta',
+  },
+  {
+    info: { ticker: 'BBNI', velaSymbol: 'openbb:BBNI', shortName: 'BBNI', name: 'Bank Negara Indonesia (Persero) Tbk PT', exchange: 'IDX · WS', market: 'stocks', pricePrecision: 0, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'equity', openbbSymbol: 'BBNI.JK', yahooTicker: 'BBNI.JK', tvTicker: 'IDX:BBNI', timezone: 'Asia/Jakarta',
+  },
+  {
+    info: { ticker: 'TLKM', velaSymbol: 'openbb:TLKM', shortName: 'TLKM', name: 'Telkom Indonesia (Persero) Tbk PT', exchange: 'IDX · WS', market: 'stocks', pricePrecision: 0, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'equity', openbbSymbol: 'TLKM.JK', yahooTicker: 'TLKM.JK', tvTicker: 'IDX:TLKM', timezone: 'Asia/Jakarta',
+  },
+  {
+    info: { ticker: 'ASII', velaSymbol: 'openbb:ASII', shortName: 'ASII', name: 'Astra International Tbk PT', exchange: 'IDX · WS', market: 'stocks', pricePrecision: 0, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'equity', openbbSymbol: 'ASII.JK', yahooTicker: 'ASII.JK', tvTicker: 'IDX:ASII', timezone: 'Asia/Jakarta',
+  },
+  {
+    info: { ticker: 'ANTM', velaSymbol: 'openbb:ANTM', shortName: 'ANTM', name: 'Aneka Tambang Tbk PT', exchange: 'IDX · WS', market: 'stocks', pricePrecision: 0, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'equity', openbbSymbol: 'ANTM.JK', yahooTicker: 'ANTM.JK', tvTicker: 'IDX:ANTM', timezone: 'Asia/Jakarta',
+  },
+  {
+    info: { ticker: 'BRIS', velaSymbol: 'openbb:BRIS', shortName: 'BRIS', name: 'Bank Syariah Indonesia Tbk PT', exchange: 'IDX · WS', market: 'stocks', pricePrecision: 0, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'equity', openbbSymbol: 'BRIS.JK', yahooTicker: 'BRIS.JK', tvTicker: 'IDX:BRIS', timezone: 'Asia/Jakarta',
+  },
+  {
+    info: { ticker: 'GOTO', velaSymbol: 'openbb:GOTO', shortName: 'GOTO', name: 'GoTo Gojek Tokopedia Tbk PT', exchange: 'IDX · WS', market: 'stocks', pricePrecision: 0, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'equity', openbbSymbol: 'GOTO.JK', yahooTicker: 'GOTO.JK', tvTicker: 'IDX:GOTO', timezone: 'Asia/Jakarta',
+  },
+  {
+    info: { ticker: 'ADRO', velaSymbol: 'openbb:ADRO', shortName: 'ADRO', name: 'Alamtri Resources Indonesia Tbk PT', exchange: 'IDX · WS', market: 'stocks', pricePrecision: 0, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'equity', openbbSymbol: 'ADRO.JK', yahooTicker: 'ADRO.JK', tvTicker: 'IDX:ADRO', timezone: 'Asia/Jakarta',
+  },
+  {
+    info: { ticker: 'UNTR', velaSymbol: 'openbb:UNTR', shortName: 'UNTR', name: 'United Tractors Tbk PT', exchange: 'IDX · WS', market: 'stocks', pricePrecision: 0, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'equity', openbbSymbol: 'UNTR.JK', yahooTicker: 'UNTR.JK', tvTicker: 'IDX:UNTR', timezone: 'Asia/Jakarta',
+  },
+  {
+    info: { ticker: 'AMMN', velaSymbol: 'openbb:AMMN', shortName: 'AMMN', name: 'Amman Mineral Internasional Tbk PT', exchange: 'IDX · WS', market: 'stocks', pricePrecision: 0, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'equity', openbbSymbol: 'AMMN.JK', yahooTicker: 'AMMN.JK', tvTicker: 'IDX:AMMN', timezone: 'Asia/Jakarta',
+  },
+  {
+    info: { ticker: 'BREN', velaSymbol: 'openbb:BREN', shortName: 'BREN', name: 'Barito Renewables Energy Tbk PT', exchange: 'IDX · WS', market: 'stocks', pricePrecision: 0, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'equity', openbbSymbol: 'BREN.JK', yahooTicker: 'BREN.JK', tvTicker: 'IDX:BREN', timezone: 'Asia/Jakarta',
+  },
+  {
+    info: { ticker: 'ICBP', velaSymbol: 'openbb:ICBP', shortName: 'ICBP', name: 'Indofood CBP Sukses Makmur Tbk PT', exchange: 'IDX · WS', market: 'stocks', pricePrecision: 0, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'equity', openbbSymbol: 'ICBP.JK', yahooTicker: 'ICBP.JK', tvTicker: 'IDX:ICBP', timezone: 'Asia/Jakarta',
+  },
+  {
+    info: { ticker: 'MDKA', velaSymbol: 'openbb:MDKA', shortName: 'MDKA', name: 'Merdeka Copper Gold Tbk PT', exchange: 'IDX · WS', market: 'stocks', pricePrecision: 0, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'equity', openbbSymbol: 'MDKA.JK', yahooTicker: 'MDKA.JK', tvTicker: 'IDX:MDKA', timezone: 'Asia/Jakarta',
+  },
+  {
+    info: { ticker: 'PTBA', velaSymbol: 'openbb:PTBA', shortName: 'PTBA', name: 'Bukit Asam Tbk PT', exchange: 'IDX · WS', market: 'stocks', pricePrecision: 0, volumePrecision: 0, priceCurrency: 'IDR' },
+    assetClass: 'equity', openbbSymbol: 'PTBA.JK', yahooTicker: 'PTBA.JK', tvTicker: 'IDX:PTBA', timezone: 'Asia/Jakarta',
   },
 ];
 
@@ -507,6 +426,36 @@ function mapTimeframeToTvSuffix(tf: string): string {
     default:
       return '';
   }
+}
+
+
+function computeBarBucketTime(tsMs: number, timeframe: string): number {
+  const norm = timeframe.trim();
+  const d = new Date(tsMs);
+  if (norm === 'D' || norm === '1D' || norm === '1d') {
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0, 0);
+  }
+  if (norm === 'W' || norm === '1W' || norm === '1w') {
+    const day = d.getUTCDay();
+    const diffToMonday = (day + 6) % 7;
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - diffToMonday, 0, 0, 0, 0);
+  }
+  if (norm === 'M' || norm === '1M') {
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1, 0, 0, 0, 0);
+  }
+  const minutesMap: Record<string, number> = {
+    '1': 1, '1m': 1,
+    '3': 3, '3m': 3,
+    '5': 5, '5m': 5,
+    '15': 15, '15m': 15,
+    '30': 30, '30m': 30,
+    '60': 60, '1h': 60, '1H': 60,
+    '120': 120, '2h': 120, '2H': 120,
+    '240': 240, '4h': 240, '4H': 240,
+  };
+  const mins = minutesMap[norm] ?? 1;
+  const bucketMs = mins * 60_000;
+  return Math.floor(tsMs / bucketMs) * bucketMs;
 }
 
 function toIsoDate(ms: number): string {
@@ -889,7 +838,11 @@ export class OpenBBMultiSourceProvider implements DataProvider {
   private telemetryListeners = new Set<(telemetry: OpenBBFeedTelemetry) => void>();
   private lastTelemetry: OpenBBFeedTelemetry = {
     ticker: 'XAUUSD',
-    mode: 'direct-fallback',
+    mode: 'live-ws',
+    wsStatus: 'reconnecting',
+    wsProviders: [],
+    wsTickCount: 0,
+    wsLastTickAt: 0,
     consensusPrice: null,
     activeSources: [],
     attemptedCount: 0,
@@ -908,7 +861,9 @@ export class OpenBBMultiSourceProvider implements DataProvider {
       ...patch,
       baseUrl: (patch.baseUrl ?? this.config.baseUrl).trim().replace(/\/+$/, '') || 'http://127.0.0.1:6900',
       providers: patch.providers && patch.providers.length > 0 ? [...patch.providers] : this.config.providers,
+      enablePublicWebSocket: patch.enablePublicWebSocket ?? this.config.enablePublicWebSocket ?? true,
     };
+    publicRealtimeWsHub.setEnabled(this.config.enablePublicWebSocket !== false);
     this.lastProbeAt = 0; // Force fresh health probe on next request
     return this.getConfig();
   }
@@ -984,23 +939,125 @@ export class OpenBBMultiSourceProvider implements DataProvider {
 
   private resolveInstrument(ticker: string): OpenBBInstrumentConfig {
     const clean = ticker.trim().toUpperCase().replace(/^(OPENBB|GLOBAL):/, '');
-    const found = OPENBB_GLOBAL_INSTRUMENTS.find((s) => s.info.ticker === clean);
+    const found = OPENBB_GLOBAL_INSTRUMENTS.find(
+      (s) => s.info.ticker === clean || s.yahooTicker.toUpperCase() === clean || s.tvTicker.toUpperCase() === clean,
+    );
     if (found) return found;
 
+    // 1. Explicit IDX stock (e.g. BBNI.JK or IDX:BBNI)
+    if (clean.endsWith('.JK') || clean.startsWith('IDX:')) {
+      const code = clean.replace(/^IDX:/, '').replace(/\.JK$/, '');
+      return {
+        info: {
+          ticker: `${code}.JK`,
+          velaSymbol: `openbb:${code}.JK`,
+          shortName: code,
+          name: `${code} (IDX)`,
+          exchange: 'IDX · WS',
+          market: 'stocks',
+          pricePrecision: 0,
+          priceCurrency: 'IDR',
+        },
+        assetClass: 'equity',
+        openbbSymbol: `${code}.JK`,
+        yahooTicker: `${code}.JK`,
+        tvTicker: `IDX:${code}`,
+        timezone: 'Asia/Jakarta',
+      };
+    }
+
+    // 2. Forex pair (e.g. EURCAD, USDCHF, EURUSD=X, OANDA:EURCAD)
+    const fxCore = clean.replace(/^(OANDA|FX|FX_IDC):/, '').replace(/=X$/, '');
+    const FX_CURRENCIES = new Set(['USD', 'EUR', 'GBP', 'JPY', 'AUD', 'NZD', 'CAD', 'CHF', 'SGD', 'IDR', 'CNH', 'HKD', 'XAU', 'XAG']);
+    if (
+      clean.endsWith('=X') ||
+      clean.startsWith('OANDA:') ||
+      clean.startsWith('FX:') ||
+      (fxCore.length === 6 && FX_CURRENCIES.has(fxCore.slice(0, 3)) && FX_CURRENCIES.has(fxCore.slice(3, 6)))
+    ) {
+      const isJpy = fxCore.endsWith('JPY');
+      const isIdr = fxCore.endsWith('IDR');
+      const isMetal = fxCore.startsWith('XAU') || fxCore.startsWith('XAG');
+      return {
+        info: {
+          ticker: fxCore,
+          velaSymbol: `openbb:${fxCore}`,
+          shortName: fxCore,
+          name: `${fxCore.slice(0, 3)} / ${fxCore.slice(3)}`,
+          exchange: 'OANDA · WS',
+          market: isMetal ? 'commodity' : 'forex',
+          pricePrecision: isIdr ? 0 : isMetal ? 2 : isJpy ? 3 : 5,
+          priceCurrency: fxCore.slice(3) || 'USD',
+        },
+        assetClass: isMetal ? 'commodity' : 'forex',
+        openbbSymbol: fxCore,
+        yahooTicker: `${fxCore}=X`,
+        tvTicker: `OANDA:${fxCore}`,
+        timezone: 'Etc/UTC',
+      };
+    }
+
+    // 3. Index (e.g. ^IXIC, ^VIX)
+    if (clean.startsWith('^')) {
+      return {
+        info: {
+          ticker: clean,
+          velaSymbol: `openbb:${clean}`,
+          shortName: clean.slice(1),
+          name: `${clean} Index`,
+          exchange: 'INDEX · WS',
+          market: 'index',
+          pricePrecision: 2,
+          priceCurrency: 'USD',
+        },
+        assetClass: 'index',
+        openbbSymbol: clean,
+        yahooTicker: clean,
+        tvTicker: clean.slice(1),
+        timezone: 'America/New_York',
+      };
+    }
+
+    // 4. Futures (e.g. ES=F, NQ=F, GC=F)
+    if (clean.endsWith('=F')) {
+      return {
+        info: {
+          ticker: clean,
+          velaSymbol: `openbb:${clean}`,
+          shortName: clean,
+          name: `${clean} Futures`,
+          exchange: 'FUTURES · WS',
+          market: 'commodity',
+          pricePrecision: 2,
+          priceCurrency: 'USD',
+        },
+        assetClass: 'commodity',
+        openbbSymbol: clean,
+        yahooTicker: clean,
+        tvTicker: clean.replace(/=F$/, '1!'),
+        timezone: 'America/New_York',
+      };
+    }
+
+    // 5. Explicit exchange prefix (e.g. NASDAQ:ARM, NYSE:UBER) or generic US Equity
+    const hasExchange = clean.includes(':');
+    const exchPrefix = hasExchange ? clean.split(':')[0]! : 'LIVE';
+    const rawSym = hasExchange ? clean.split(':')[1]! : clean;
     return {
       info: {
-        ticker: clean,
+        ticker: rawSym,
         velaSymbol: `openbb:${clean}`,
-        shortName: clean,
-        name: clean,
-        exchange: 'OPENBB',
+        shortName: rawSym,
+        name: rawSym,
+        exchange: `${exchPrefix} · WS`,
         market: 'stocks',
         pricePrecision: 2,
+        priceCurrency: 'USD',
       },
       assetClass: 'equity',
-      openbbSymbol: clean,
-      yahooTicker: clean,
-      tvTicker: clean,
+      openbbSymbol: rawSym,
+      yahooTicker: rawSym,
+      tvTicker: hasExchange ? clean : rawSym,
       timezone: 'America/New_York',
     };
   }
@@ -1344,9 +1401,21 @@ export class OpenBBMultiSourceProvider implements DataProvider {
     }
 
     const openbbCount = activeSources.filter((s) => s.via === 'openbb').length;
+    const wsSnap = publicRealtimeWsHub.getStatus();
     this.emitTelemetry({
       ticker: inst.info.ticker,
-      mode: openbbCount >= 2 ? 'openbb-multi' : openbbCount === 1 ? 'openbb-hybrid' : 'direct-fallback',
+      mode:
+        wsSnap.status === 'connected'
+          ? 'live-ws'
+          : openbbCount >= 2
+            ? 'openbb-multi'
+            : openbbCount === 1
+              ? 'openbb-hybrid'
+              : 'direct-fallback',
+      wsStatus: wsSnap.status,
+      wsProviders: wsSnap.activeProviders,
+      wsTickCount: wsSnap.tickCount,
+      wsLastTickAt: wsSnap.lastTickAt,
       consensusPrice: consensus?.price ?? bars[bars.length - 1]?.close ?? null,
       activeSources,
       attemptedCount: Math.max(openbbQueries.length, activeSources.length),
@@ -1370,7 +1439,56 @@ export class OpenBBMultiSourceProvider implements DataProvider {
     const round = (v: number) => Number(v.toFixed(prec));
     let disposed = false;
     let lastKnownBar: OHLCV | null = null;
+    let spotCalibrationRatio = 1;
+    let lastWsTickAt = 0;
+    let lastWsTelemetryEmitAt = 0;
+    let latestWsQuotes = new Map<string, OpenBBSourceQuote>();
+    let latestHttpQuotes: OpenBBSourceQuote[] = [];
+    let pollTimer: ReturnType<typeof setTimeout> | null = null;
 
+    const isDailyOrCoarser =
+      timeframe === 'D' || timeframe === '1D' || timeframe === '1d' ||
+      timeframe === 'W' || timeframe === '1W' || timeframe === '1w' ||
+      timeframe === 'M' || timeframe === '1M';
+
+    const buildCombinedSources = (): OpenBBSourceQuote[] => {
+      const wsList = Array.from(latestWsQuotes.values());
+      return [...wsList, ...latestHttpQuotes];
+    };
+
+    const publishTelemetry = (
+      price: number | null,
+      spreadPct: number,
+      attemptedCount: number,
+      openbbCount: number,
+    ) => {
+      const wsSnap = publicRealtimeWsHub.getStatus();
+      const wsActive = wsSnap.status === 'connected' && this.config.enablePublicWebSocket !== false;
+      const mode: OpenBBFeedTelemetry['mode'] = wsActive
+        ? 'live-ws'
+        : openbbCount >= 2
+          ? 'openbb-multi'
+          : openbbCount === 1
+            ? 'openbb-hybrid'
+            : 'direct-fallback';
+
+      this.emitTelemetry({
+        ticker: inst.info.ticker,
+        mode,
+        wsStatus: wsSnap.status,
+        wsProviders: wsSnap.activeProviders,
+        wsTickCount: wsSnap.tickCount,
+        wsLastTickAt: wsSnap.lastTickAt,
+        consensusPrice: price,
+        activeSources: buildCombinedSources(),
+        attemptedCount: Math.max(attemptedCount, latestWsQuotes.size + latestHttpQuotes.length),
+        spreadPct,
+        updatedAt: Date.now(),
+        openbbOnline: this.openbbOnline,
+      });
+    };
+
+    // ── Seed initial active candle via getBars (preserves historical chart alignment) ──
     const seed = async () => {
       try {
         const recent = await this.getBars(ticker, timeframe, { limit: 3 });
@@ -1382,71 +1500,291 @@ export class OpenBBMultiSourceProvider implements DataProvider {
         // Ignore seed error
       }
     };
-
     void seed();
 
-    const pollMultiSource = async () => {
-      if (disposed || !lastKnownBar) return;
-      const { quotes, attempted, openbbCount } = await this.fetchSimultaneousQuotes(inst, timeframe);
-      if (disposed || !lastKnownBar || quotes.length === 0) return;
+    // ── Layer 1: Primary Real-Time Public WebSocket (0-Second Push, Zero API Key) ──
+    publicRealtimeWsHub.setEnabled(this.config.enablePublicWebSocket !== false);
 
-      const spotQuotes = inst.calibrateToSpot
-        ? quotes.filter((q) => q.provider !== 'openbb:yfinance' && q.provider !== 'yahoo-direct')
-        : quotes;
-      const consensus = computeConsensusQuote(
-        spotQuotes.length > 0 ? spotQuotes : quotes,
-        this.config.consensusMode,
-      );
-      if (!consensus) return;
+    const handleRealtimeTick = (tick: RealtimeTick) => {
+      if (disposed || !Number.isFinite(tick.price) || tick.price <= 0) return;
 
-      const isDaily = timeframe === 'D' || timeframe === '1D' || timeframe === '1d';
+      // Apply spot calibration ratio when Yahoo futures proxy (e.g. GC=F) ticks on a spot commodity
+      let calibratedPrice = tick.price;
+      if (inst.calibrateToSpot && tick.source === 'yahoo-ws') {
+        if (spotCalibrationRatio > 0.92 && spotCalibrationRatio < 1.08) {
+          calibratedPrice = tick.price * spotCalibrationRatio;
+        }
+      }
+
+      const c = round(calibratedPrice);
       const now = Date.now();
-      const todayUtc = Date.UTC(
-        new Date(now).getUTCFullYear(),
-        new Date(now).getUTCMonth(),
-        new Date(now).getUTCDate(),
-      );
-      const c = round(consensus.price);
+      const tickTs = Number.isFinite(tick.timestamp) && tick.timestamp > 0 ? tick.timestamp : now;
+      const bucketTime = computeBarBucketTime(tickTs, timeframe);
 
-      if (isDaily && todayUtc > lastKnownBar.time && new Date(now).getUTCDay() !== 0 && new Date(now).getUTCDay() !== 6) {
+      lastWsTickAt = now;
+      latestWsQuotes.set(tick.source, {
+        provider: tick.source,
+        price: c,
+        open: tick.open != null ? round(tick.open) : undefined,
+        high: tick.high != null ? round(tick.high) : undefined,
+        low: tick.low != null ? round(tick.low) : undefined,
+        volume: tick.volume,
+        latencyMs: 0,
+        via: 'ws',
+        timestamp: now,
+      });
+
+      if (!lastKnownBar) {
         lastKnownBar = {
-          time: todayUtc,
-          open: round(consensus.open ?? c),
-          high: round(Math.max(consensus.open ?? c, consensus.high ?? c, c)),
-          low: round(Math.min(consensus.open ?? c, consensus.low ?? c, c)),
+          time: bucketTime,
+          open: c,
+          high: c,
+          low: c,
           close: c,
-          volume: consensus.volume ?? 0,
+          volume: tick.volume ?? 0,
         };
+      } else if (bucketTime > lastKnownBar.time) {
+        // New candle period opened on live tick
+        const utcDay = new Date(tickTs).getUTCDay();
+        const isWeekendDaily = isDailyOrCoarser && (utcDay === 0 || utcDay === 6);
+        if (!isWeekendDaily) {
+          lastKnownBar = {
+            time: bucketTime,
+            open: c,
+            high: c,
+            low: c,
+            close: c,
+            volume: tick.volume ?? 0,
+          };
+        } else {
+          lastKnownBar = {
+            ...lastKnownBar,
+            close: c,
+            high: round(Math.max(lastKnownBar.high, c)),
+            low: round(Math.min(lastKnownBar.low, c)),
+            volume: tick.volume != null && tick.volume >= (lastKnownBar.volume ?? 0) ? tick.volume : lastKnownBar.volume,
+          };
+        }
       } else {
+        // Update active candle in-place instantaneously (0ms push)
         lastKnownBar = {
           ...lastKnownBar,
           close: c,
           high: round(Math.max(lastKnownBar.high, c)),
           low: round(Math.min(lastKnownBar.low, c)),
-          volume: consensus.volume ?? lastKnownBar.volume,
+          volume: tick.volume != null && tick.volume >= (lastKnownBar.volume ?? 0) ? tick.volume : lastKnownBar.volume,
         };
       }
 
-      this.emitTelemetry({
-        ticker: inst.info.ticker,
-        mode: openbbCount >= 2 ? 'openbb-multi' : openbbCount === 1 ? 'openbb-hybrid' : 'direct-fallback',
-        consensusPrice: c,
-        activeSources: quotes,
-        attemptedCount: attempted,
-        spreadPct: consensus.spreadPct,
-        updatedAt: Date.now(),
-        openbbOnline: this.openbbOnline,
-      });
-
       onBar(lastKnownBar);
+
+      // Throttle telemetry UI updates to max 4x/sec while chart receives every 0ms tick
+      if (now - lastWsTelemetryEmitAt >= 250) {
+        lastWsTelemetryEmitAt = now;
+        const openbbCount = latestHttpQuotes.filter((q) => q.via === 'openbb').length;
+        publishTelemetry(c, this.lastTelemetry.spreadPct, latestWsQuotes.size + latestHttpQuotes.length, openbbCount);
+      }
     };
 
-    const intervalMs = Math.max(1200, this.config.pollIntervalMs || 2500);
-    const timer = setInterval(() => void pollMultiSource(), intervalMs);
+    const unsubWs = publicRealtimeWsHub.subscribe(inst.tvTicker, inst.yahooTicker, handleRealtimeTick);
+
+    const unsubWsStatus = publicRealtimeWsHub.onStatusChange(() => {
+      if (disposed) return;
+      const openbbCount = latestHttpQuotes.filter((q) => q.via === 'openbb').length;
+      publishTelemetry(
+        lastKnownBar?.close ?? this.lastTelemetry.consensusPrice,
+        this.lastTelemetry.spreadPct,
+        latestWsQuotes.size + latestHttpQuotes.length,
+        openbbCount,
+      );
+    });
+
+    // ── Layer 2: Background Consensus & Calibration (5000ms) + Automatic Failover (2500ms) ──
+    const runBackgroundConsensus = async () => {
+      if (disposed) return;
+      try {
+        if (lastKnownBar) {
+          const { quotes, attempted, openbbCount } = await this.fetchSimultaneousQuotes(inst, timeframe);
+          if (!disposed && lastKnownBar && quotes.length > 0) {
+            latestHttpQuotes = quotes;
+
+            const spotQuotes = inst.calibrateToSpot
+              ? quotes.filter((q) => q.provider !== 'openbb:yfinance' && q.provider !== 'yahoo-direct')
+              : quotes;
+            const consensus = computeConsensusQuote(
+              spotQuotes.length > 0 ? spotQuotes : quotes,
+              this.config.consensusMode,
+            );
+
+            // Refresh futures-to-spot calibration ratio whenever both spot & yahoo futures quotes exist
+            if (inst.calibrateToSpot && consensus && consensus.price > 0) {
+              const futuresQuote = quotes.find((q) => q.provider === 'yahoo-direct' || q.provider === 'openbb:yfinance');
+              if (futuresQuote && futuresQuote.price > 0) {
+                const ratio = consensus.price / futuresQuote.price;
+                if (ratio > 0.92 && ratio < 1.08) {
+                  spotCalibrationRatio = ratio;
+                }
+              }
+            }
+
+            if (consensus) {
+              const now = Date.now();
+              const wsSnap = publicRealtimeWsHub.getStatus();
+              const hasFreshWsTick = wsSnap.status === 'connected' && now - lastWsTickAt < 5000;
+              const isDaily = timeframe === 'D' || timeframe === '1D' || timeframe === '1d';
+              const todayUtc = Date.UTC(
+                new Date(now).getUTCFullYear(),
+                new Date(now).getUTCMonth(),
+                new Date(now).getUTCDate(),
+              );
+              const c = round(consensus.price);
+
+              if (hasFreshWsTick) {
+                // Layer 1 WS owns real-time close; Layer 2 calibrates High/Low/Volume accuracy
+                lastKnownBar = {
+                  ...lastKnownBar,
+                  high: round(Math.max(lastKnownBar.high, consensus.high ?? lastKnownBar.high, lastKnownBar.close)),
+                  low: round(Math.min(lastKnownBar.low, consensus.low ?? lastKnownBar.low, lastKnownBar.close)),
+                  volume: consensus.volume ?? lastKnownBar.volume,
+                };
+              } else if (
+                isDaily &&
+                todayUtc > lastKnownBar.time &&
+                new Date(now).getUTCDay() !== 0 &&
+                new Date(now).getUTCDay() !== 6
+              ) {
+                lastKnownBar = {
+                  time: todayUtc,
+                  open: round(consensus.open ?? c),
+                  high: round(Math.max(consensus.open ?? c, consensus.high ?? c, c)),
+                  low: round(Math.min(consensus.open ?? c, consensus.low ?? c, c)),
+                  close: c,
+                  volume: consensus.volume ?? 0,
+                };
+              } else {
+                // Full Layer 2 HTTP failover mode
+                lastKnownBar = {
+                  ...lastKnownBar,
+                  close: c,
+                  high: round(Math.max(lastKnownBar.high, c)),
+                  low: round(Math.min(lastKnownBar.low, c)),
+                  volume: consensus.volume ?? lastKnownBar.volume,
+                };
+              }
+
+              publishTelemetry(lastKnownBar.close, consensus.spreadPct, attempted, openbbCount);
+              onBar(lastKnownBar);
+            }
+          }
+        }
+      } finally {
+        if (!disposed) {
+          const wsSnap = publicRealtimeWsHub.getStatus();
+          const wsHealthy = wsSnap.status === 'connected' && this.config.enablePublicWebSocket !== false;
+          // 5000ms background consensus when WS is active; 2500ms fast failover when WS is down
+          const nextDelay = wsHealthy
+            ? Math.max(5000, this.config.pollIntervalMs || 5000)
+            : 2500;
+          pollTimer = setTimeout(() => void runBackgroundConsensus(), nextDelay);
+        }
+      }
+    };
+
+    // Kick off first background consensus check shortly after seed
+    pollTimer = setTimeout(() => void runBackgroundConsensus(), 2500);
 
     return () => {
       disposed = true;
-      clearInterval(timer);
+      unsubWs();
+      unsubWsStatus();
+      if (pollTimer) {
+        clearTimeout(pollTimer);
+        pollTimer = null;
+      }
     };
+  }
+}
+
+interface YahooSearchQuote {
+  symbol?: string;
+  shortname?: string;
+  longname?: string;
+  exchDisp?: string;
+  exchange?: string;
+  quoteType?: string;
+}
+
+interface YahooSearchResponse {
+  quotes?: YahooSearchQuote[];
+}
+
+function mapYahooExchangeLabel(q: YahooSearchQuote): string {
+  const sym = (q.symbol ?? '').toUpperCase();
+  const exch = (q.exchDisp ?? q.exchange ?? '').toUpperCase();
+  if (sym.endsWith('.JK') || exch.includes('JAKARTA') || exch === 'JKT') return 'IDX · WS';
+  if (q.quoteType === 'CURRENCY' || sym.endsWith('=X')) return 'OANDA · WS';
+  if (q.quoteType === 'FUTURE' || sym.endsWith('=F')) return 'FUTURES · WS';
+  if (exch.includes('NASDAQ') || exch === 'NMS' || exch === 'NGM' || exch === 'NCM') return 'NASDAQ · WS';
+  if (exch.includes('NYSE') || exch === 'NYQ') return 'NYSE · WS';
+  if (exch.includes('AMEX') || exch.includes('ARCA') || exch === 'PCX') return 'AMEX · WS';
+  return exch ? `${exch.slice(0, 8)} · WS` : 'LIVE · WS';
+}
+
+function mapYahooMarketType(q: YahooSearchQuote): SymbolInfo['market'] {
+  const qt = (q.quoteType ?? '').toUpperCase();
+  if (qt === 'CURRENCY') return 'forex';
+  if (qt === 'FUTURE') return 'commodity';
+  if (qt === 'INDEX') return 'index';
+  if (qt === 'CRYPTOCURRENCY') return 'crypto';
+  return 'stocks';
+}
+
+/**
+ * Live zero-API-key symbol search backed by Yahoo Finance public autocomplete endpoint.
+ * Maps results directly into TradingVela Live WS (`openbb:...`) symbols.
+ */
+export async function searchLiveSymbols(query: string): Promise<SymbolInfo[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  try {
+    const res = await fetchMarketJson<YahooSearchResponse>({
+      url: `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=10&newsCount=0`,
+      timeoutMs: 4500,
+    });
+    const quotes = Array.isArray(res?.quotes) ? res.quotes : [];
+    const results: SymbolInfo[] = [];
+    for (const item of quotes) {
+      const sym = item.symbol?.trim().toUpperCase();
+      if (!sym) continue;
+      const qt = (item.quoteType ?? '').toUpperCase();
+      if (!['EQUITY', 'ETF', 'INDEX', 'CURRENCY', 'FUTURE', 'CRYPTOCURRENCY'].includes(qt)) continue;
+
+      const market = mapYahooMarketType(item);
+      const isIdx = sym.endsWith('.JK');
+      const isFx = qt === 'CURRENCY' || sym.endsWith('=X');
+      const shortName = isIdx ? sym.replace(/\.JK$/, '') : isFx ? sym.replace(/=X$/, '') : sym;
+      const exchLabel = mapYahooExchangeLabel(item);
+      const tvPrefix =
+        exchLabel.startsWith('NASDAQ') ? `NASDAQ:${sym}` :
+        exchLabel.startsWith('NYSE') ? `NYSE:${sym}` :
+        exchLabel.startsWith('AMEX') ? `AMEX:${sym}` :
+        sym;
+      const velaTicker = isFx ? shortName : isIdx ? sym : (tvPrefix.includes(':') ? tvPrefix : sym);
+
+      results.push({
+        ticker: shortName,
+        velaSymbol: `openbb:${velaTicker}`,
+        shortName,
+        name: item.longname || item.shortname || sym,
+        exchange: exchLabel,
+        market,
+        pricePrecision: isIdx ? 0 : isFx ? (shortName.endsWith('JPY') ? 3 : 5) : 2,
+        volumePrecision: 0,
+        priceCurrency: isIdx ? 'IDR' : 'USD',
+      });
+    }
+    return results;
+  } catch {
+    return [];
   }
 }
