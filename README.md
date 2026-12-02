@@ -1,37 +1,38 @@
-# TradingVela Desktop v1.3.0 (FINAL RELEASE)
+﻿# TradingVela v1.3.0 - Desktop & Android (FINAL RELEASE)
 
-## Download Gratis (v1.3.0 - Final)
+## Free Download (v1.3.0 - Final)
 
-[![Download Windows 64-bit](https://img.shields.io/badge/DOWNLOAD%20WINDOWS%2064--BIT-TRADINGVELA%20V1.3.0%20FINAL-2962ff?style=for-the-badge)](https://github.com/keinzwei/TradingVela/releases/download/v1.3.0/TradingVela-1.3.0.exe) [![GitHub Releases](https://img.shields.io/badge/GITHUB-RELEASES%20V1.3.0%20FINAL-131722?style=for-the-badge&logo=github)](https://github.com/keinzwei/TradingVela/releases/tag/v1.3.0)
+[Download Windows 64-bit](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fkeinzwei%2FTradingVela%2Freleases%2Fdownload%2Fv1.3.0%2FTradingVela.exe) [Download Android APK](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fkeinzwei%2FTradingVela%2Freleases%2Fdownload%2Fv1.3.0%2FTradingVela-1.3.0.apk) [](https://github.com/keinzwei/TradingVela/releases/tag/v1.3.0)
 
-> Klik tombol biru di atas untuk langsung mengunduh `TradingVela-1.3.0.exe` (portable Windows 64-bit, tanpa instalasi).
+> Click the **blue button** to download `TradingVela.exe` (portable Windows 64-bit, no installation required) or the **green button** to download `TradingVela-1.3.0.apk` (Android 8.0+).
 
-## Tampilan TradingVela v1.3.0 (Light & Dark Mode)
+## TradingVela v1.3.0 Showcase (Light & OLED Dark Mode)
 
-### Light Mode (Default)
-![TradingVela Desktop v1.3.0 Light Mode](docs/preview-v1.3-light.png)
 
-### Dark Mode
-![TradingVela Desktop v1.3.0 Dark Mode](docs/preview-v1.3-dark.png)
 
 ---
 
-## Fitur Utama v1.3.0 (Final)
+## Key Features (v1.3.0 Final)
 
-- **Live WS 0 Detik Tanpa API Key / Tanpa BYOK (Hybrid Cascade)**:
-  - **Lapisan 1 (0ms Push)**: Streaming real-time tick-by-tick langsung aktif lewat **TradingView Public WebSocket** (`unauthorized_user_token`) dan **Yahoo Finance Live WebSocket** (decoder Protobuf `yaticker` native) menggunakan koneksi Singleton/Multiplexing + auto-reconnect.
-  - **Lapisan 2 (Background Consensus & Failover)**: Konsensus multi-sumber latar belakang setiap **5000ms** (`OpenBB` + `TradingView` + `Yahoo`) dengan kalibrasi spot (`XAUUSD`, `XAGUSD`, `USOIL`) dan failover otomatis ke HTTP **2500ms** jika WebSocket terblokir.
-  - Lencana **Live WS** menyala hijau otomatis di bar bawah beserta **Real-Time Data Hub**.
-- **Tampilan TradingView UI Clone (Light Default & OLED Dark Mode)**:
-  - Topbar bergaya pil, floating OHLCV + tombol `SELL / BUY`, badge mata uang kanan atas, dan **Right Sidebar** (Watchlist, Alerts, Object Tree indikator PineTS & drawings, Data Window) yang tersembunyi secara default agar chart tampil penuh.
-- **Symbol Search Lengkap + Pencarian Live Ticker**:
-  - 68+ instrumen kurasi (Saham AS NASDAQ/NYSE, Forex OANDA, Komoditas, Indeks Global, Saham Indonesia IDX, dan Kripto Binance/Hyperliquid) serta pencarian ticker bebas secara real-time.
-- **Vela WebGL2 + PineTS (Pine Script v5/v6)**, **Ikon Baru v1.3.0**, dan **Cloudflare 1.1.1.1 DoH** bawaan.
+- **Zero-Key 0ms Live WebSocket Streaming (Hybrid Cascade)**:
+  - **Layer 1 (0ms Push)**: Instant tick-by-tick real-time quotes via **TradingView Public WebSocket** (`unauthorized_user_token`) and **Yahoo Finance Live WebSocket** (native zero-dependency `yaticker` Protobuf decoder) with multiplexed connections and automatic reconnection.
+  - **Layer 2 (Background Consensus & Failover)**: Multi-source background consensus every **5000ms** (`OpenBB` + `TradingView` + `Yahoo`) with spot calibration (`XAUUSD`, `XAGUSD`, `USOIL`) and automatic **2500ms** HTTP failover.
+- **Native Android App (`android/` - Kotlin + Jetpack Compose + Chromium WebView)**:
+  - Native Jetpack Compose shell paired with hardware-accelerated Android System WebView (WebGL2) for Vela & PineTS.
+  - Full-screen mobile UI with a compact 2-line floating symbol/price header, horizontally scrollable bottom toolbar, dedicated **Analysis Hub**, **Light** default & **OLED Dark (`#000000`)** theme, and **auto-fullscreen on Landscape** rotation.
+  - Embedded **OkHttp Cloudflare 1.1.1.1 DoH** and a native **OkHttp WebSocket Header Proxy** for zero-server live streaming directly on-device.
+- **Desktop App (Electron + Chromium)**:
+  - Pill-style top bar, floating OHLCV + `SELL / BUY` bar, collapsible Right Sidebar (Watchlist, Alerts, Object Tree, Data Window), and embedded Cloudflare `1.1.1.1` DoH.
+- **92 Curated Global Instruments & Full Chart Styles**:
+  - US Equities (NASDAQ/NYSE), Commodities, Forex, Global Indices, Indonesia IDX, Crypto (Binance), and Perpetuals (Hyperliquid), with full chart style support including **Candles**, **Hollow Candles**, **Heikin Ashi**, **Bars**, **Line**, **Area**, and **Baseline**.
+- **Vela WebGL2 + PineTS (Pine Script v5 / v6)**:
+  - Run custom Pine Script indicators and strategies locally with zero execution timeouts.
 
 ---
 
-## Cara Menjalankan dari Source Code
+## Building from Source
 
+### Windows Desktop (Electron + Vite)
 ```bash
 npm install
 npm run build
@@ -40,11 +41,21 @@ npm start
 npm run dist:win
 ```
 
+### Android APK (Kotlin + Jetpack Compose + WebView)
+```bash
+cd android/web-engine
+npm install
+npm run build:android
+cd ..
+./gradlew assembleRelease
+# Output: android/app/build/outputs/apk/release/TradingVela-1.3.0.apk
+```
+
 ---
 
-## Lisensi & Atribusi
+## License & Attribution
 
-- **Chart Engine**: Powered by [Vela](https://velacharts.dev) (`@luxalgo/vela`, Apache-2.0).
-- **Pine Script Runtime**: Powered by [PineTS](https://github.com/LuxAlgo/PineTS) & [`@luxalgo/vela-pinets`](https://github.com/LuxAlgo/Vela-pinets) (AGPL-3.0).
-- **Market Data Platform**: Powered by [OpenBB Platform](https://openbb.co) (AGPL-3.0).
-- **UI Components & Icons Base**: Ported & adapted from [KLineChart Pro](https://github.com/klinecharts/pro) (Apache-2.0).
+- **Chart Engine**: Powered by [Vela](https://www.google.com/search?q=https%3A%2F%2Fvelacharts.dev) (`@luxalgo/vela`, Apache-2.0).
+- **Pine Script Runtime**: Powered by [PineTS](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2FLuxAlgo%2FPineTS) & [@luxalgo/vela-pinets](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2FLuxAlgo%2FVela-pinets) (AGPL-3.0).
+- **Market Data Platform**: Powered by [OpenBB Platform](https://www.google.com/search?q=https%3A%2F%2Fopenbb.co) (AGPL-3.0).
+- **UI Components & Icons Base**: Ported & adapted from [KLineChart Pro](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fklinecharts%2Fpro) (Apache-2.0).
