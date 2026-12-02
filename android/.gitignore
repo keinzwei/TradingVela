@@ -1,0 +1,14 @@
+﻿.gradle/
+.kotlin/
+.idea/
+build/
+app/build/
+app/src/main/assets/dist/
+release/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+web-engine/node_modules/
+web-engine/dist/

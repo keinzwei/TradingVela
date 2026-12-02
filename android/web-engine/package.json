@@ -1,0 +1,77 @@
+{
+  "name": "tradingvela",
+  "version": "1.3.0",
+  "description": "TradingVela Desktop v1.3 \u2014 TradingView-grade desktop charting powered by Vela WebGL2, PineTS, Zero-Key Live WebSocket Streaming, and OpenBB Multi-Source Consensus (Electron + Chromium)",
+  "main": "electron/main.cjs",
+  "author": "TradingVela",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "scripts": {
+    "ensure:electron": "node scripts/ensure-electron.mjs",
+    "openbb:start": "python scripts/openbb_bridge.py",
+    "dev:vite": "vite --port 5178 --strictPort",
+    "dev:electron": "npm run ensure:electron && wait-on tcp:5178 && cross-env ELECTRON_START_URL=http://localhost:5178 node scripts/launch-electron.mjs .",
+    "dev": "concurrently -k \"npm:dev:vite\" \"npm:dev:electron\"",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "start": "npm run ensure:electron && npm run build && node scripts/launch-electron.mjs .",
+    "dist:win": "npm run ensure:electron && npm run build && cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --win --x64",
+    "build:android": "vite build --outDir ../app/src/main/assets/dist --emptyOutDir"
+  },
+  "dependencies": {
+    "@luxalgo/vela": "^0.10.19",
+    "@luxalgo/vela-pinets": "^0.3.5",
+    "pinets": "^0.13.1",
+    "solid-js": "^1.9.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "concurrently": "^9.1.2",
+    "cross-env": "^7.0.3",
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8",
+    "less": "^4.2.2",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vite-plugin-solid": "^2.11.2",
+    "wait-on": "^8.0.2"
+  },
+  "build": {
+    "appId": "com.tradingvela.desktop",
+    "productName": "TradingVela",
+    "electronDist": "node_modules/electron/dist",
+    "electronVersion": "35.7.5",
+    "asar": true,
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "scripts/openbb_bridge.py",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "TradingVela.exe"
+    }
+  }
+}

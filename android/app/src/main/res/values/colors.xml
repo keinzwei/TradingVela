@@ -1,0 +1,5 @@
+<resources>
+    <color name="tv_light_bg">#FFFFFF</color>
+    <color name="tv_dark_bg">#000000</color>
+    <color name="tv_accent_blue">#2962FF</color>
+</resources>

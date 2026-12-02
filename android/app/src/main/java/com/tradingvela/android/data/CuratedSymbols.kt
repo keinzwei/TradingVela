@@ -1,0 +1,155 @@
+package com.tradingvela.android.data
+
+import com.tradingvela.android.model.SymbolEntry
+import com.tradingvela.android.model.TimeframeEntry
+
+object CuratedSymbols {
+    // 100% synced with TradingVela Desktop v1.3.0 (92 curated instruments)
+    val ALL: List<SymbolEntry> = listOf(
+        SymbolEntry("AAPL", "Apple Inc.", "NASDAQ · WS", "Stocks"),
+        SymbolEntry("XAUUSD", "Gold Spot / U.S. Dollar", "OANDA · WS", "Commodities"),
+        SymbolEntry("XAGUSD", "Silver Spot / U.S. Dollar", "OANDA · WS", "Commodities"),
+        SymbolEntry("USOIL", "WTI Crude Oil Spot", "TVC · WS", "Commodities"),
+        SymbolEntry("UKOIL", "Brent Crude Oil Spot", "TVC · WS", "Commodities"),
+        SymbolEntry("NATGAS", "Natural Gas (Henry Hub)", "OANDA · WS", "Commodities"),
+        SymbolEntry("COPPER", "Copper Spot / U.S. Dollar", "OANDA · WS", "Commodities"),
+        SymbolEntry("XPTUSD", "Platinum Spot / U.S. Dollar", "OANDA · WS", "Commodities"),
+        SymbolEntry("EURUSD", "Euro / U.S. Dollar", "OANDA · WS", "Forex"),
+        SymbolEntry("GBPUSD", "British Pound / U.S. Dollar", "OANDA · WS", "Forex"),
+        SymbolEntry("USDJPY", "U.S. Dollar / Japanese Yen", "OANDA · WS", "Forex"),
+        SymbolEntry("AUDUSD", "Australian Dollar / U.S. Dollar", "OANDA · WS", "Forex"),
+        SymbolEntry("USDCHF", "U.S. Dollar / Swiss Franc", "OANDA · WS", "Forex"),
+        SymbolEntry("USDCAD", "U.S. Dollar / Canadian Dollar", "OANDA · WS", "Forex"),
+        SymbolEntry("NZDUSD", "New Zealand Dollar / U.S. Dollar", "OANDA · WS", "Forex"),
+        SymbolEntry("EURJPY", "Euro / Japanese Yen", "OANDA · WS", "Forex"),
+        SymbolEntry("GBPJPY", "British Pound / Japanese Yen", "OANDA · WS", "Forex"),
+        SymbolEntry("EURGBP", "Euro / British Pound", "OANDA · WS", "Forex"),
+        SymbolEntry("AUDJPY", "Australian Dollar / Japanese Yen", "OANDA · WS", "Forex"),
+        SymbolEntry("USDSGD", "U.S. Dollar / Singapore Dollar", "OANDA · WS", "Forex"),
+        SymbolEntry("USDIDR", "U.S. Dollar / Indonesian Rupiah", "FX · WS", "Forex"),
+        SymbolEntry("DXY", "U.S. Dollar Currency Index", "TVC · WS", "Indices"),
+        SymbolEntry("NAS100", "US Nasdaq 100 Index", "NASDAQ · WS", "Indices"),
+        SymbolEntry("SPX500", "S&P 500 Index", "SP · WS", "Indices"),
+        SymbolEntry("US30", "Dow Jones Industrial Average", "TVC · WS", "Indices"),
+        SymbolEntry("US2000", "Russell 2000 Index", "TVC · WS", "Indices"),
+        SymbolEntry("GER40", "Germany DAX 40 Index", "XETR · WS", "Indices"),
+        SymbolEntry("UK100", "UK FTSE 100 Index", "TVC · WS", "Indices"),
+        SymbolEntry("JP225", "Japan Nikkei 225 Index", "TVC · WS", "Indices"),
+        SymbolEntry("HSI", "Hang Seng Index", "HSI · WS", "Indices"),
+        SymbolEntry("IHSG", "IDX Composite Index (JKSE)", "IDX · WS", "Indices"),
+        SymbolEntry("NVDA", "NVIDIA Corporation", "NASDAQ · WS", "Stocks"),
+        SymbolEntry("MSFT", "Microsoft Corporation", "NASDAQ · WS", "Stocks"),
+        SymbolEntry("TSLA", "Tesla, Inc.", "NASDAQ · WS", "Stocks"),
+        SymbolEntry("AMZN", "Amazon.com, Inc.", "NASDAQ · WS", "Stocks"),
+        SymbolEntry("GOOGL", "Alphabet Inc. (Google)", "NASDAQ · WS", "Stocks"),
+        SymbolEntry("META", "Meta Platforms, Inc.", "NASDAQ · WS", "Stocks"),
+        SymbolEntry("AMD", "Advanced Micro Devices, Inc.", "NASDAQ · WS", "Stocks"),
+        SymbolEntry("AVGO", "Broadcom Inc.", "NASDAQ · WS", "Stocks"),
+        SymbolEntry("NFLX", "Netflix, Inc.", "NASDAQ · WS", "Stocks"),
+        SymbolEntry("PLTR", "Palantir Technologies Inc.", "NASDAQ · WS", "Stocks"),
+        SymbolEntry("COIN", "Coinbase Global, Inc.", "NASDAQ · WS", "Stocks"),
+        SymbolEntry("MSTR", "Strategy (MicroStrategy Inc.)", "NASDAQ · WS", "Stocks"),
+        SymbolEntry("INTC", "Intel Corporation", "NASDAQ · WS", "Stocks"),
+        SymbolEntry("SPY", "SPDR S&P 500 ETF Trust", "AMEX · WS", "Stocks"),
+        SymbolEntry("QQQ", "Invesco QQQ Trust (Nasdaq-100 ETF)", "NASDAQ · WS", "Stocks"),
+        SymbolEntry("JPM", "JPMorgan Chase & Co.", "NYSE · WS", "Stocks"),
+        SymbolEntry("V", "Visa Inc.", "NYSE · WS", "Stocks"),
+        SymbolEntry("DIS", "The Walt Disney Company", "NYSE · WS", "Stocks"),
+        SymbolEntry("BA", "The Boeing Company", "NYSE · WS", "Stocks"),
+        SymbolEntry("XOM", "Exxon Mobil Corporation", "NYSE · WS", "Stocks"),
+        SymbolEntry("WMT", "Walmart Inc.", "NYSE · WS", "Stocks"),
+        SymbolEntry("BBCA", "Bank Central Asia Tbk PT", "IDX · WS", "Stocks"),
+        SymbolEntry("BMRI", "Bank Mandiri (Persero) Tbk PT", "IDX · WS", "Stocks"),
+        SymbolEntry("BBRI", "Bank Rakyat Indonesia (Persero) Tbk PT", "IDX · WS", "Stocks"),
+        SymbolEntry("BBNI", "Bank Negara Indonesia (Persero) Tbk PT", "IDX · WS", "Stocks"),
+        SymbolEntry("TLKM", "Telkom Indonesia (Persero) Tbk PT", "IDX · WS", "Stocks"),
+        SymbolEntry("ASII", "Astra International Tbk PT", "IDX · WS", "Stocks"),
+        SymbolEntry("ANTM", "Aneka Tambang Tbk PT", "IDX · WS", "Stocks"),
+        SymbolEntry("BRIS", "Bank Syariah Indonesia Tbk PT", "IDX · WS", "Stocks"),
+        SymbolEntry("GOTO", "GoTo Gojek Tokopedia Tbk PT", "IDX · WS", "Stocks"),
+        SymbolEntry("ADRO", "Alamtri Resources Indonesia Tbk PT", "IDX · WS", "Stocks"),
+        SymbolEntry("UNTR", "United Tractors Tbk PT", "IDX · WS", "Stocks"),
+        SymbolEntry("AMMN", "Amman Mineral Internasional Tbk PT", "IDX · WS", "Stocks"),
+        SymbolEntry("BREN", "Barito Renewables Energy Tbk PT", "IDX · WS", "Stocks"),
+        SymbolEntry("ICBP", "Indofood CBP Sukses Makmur Tbk PT", "IDX · WS", "Stocks"),
+        SymbolEntry("MDKA", "Merdeka Copper Gold Tbk PT", "IDX · WS", "Stocks"),
+        SymbolEntry("PTBA", "Bukit Asam Tbk PT", "IDX · WS", "Stocks"),
+        SymbolEntry("BTCUSDT", "Bitcoin / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("ETHUSDT", "Ethereum / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("PAXGUSDT", "PAX Gold / TetherUS (24/7 Gold)", "BINANCE", "Crypto"),
+        SymbolEntry("SOLUSDT", "Solana / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("BNBUSDT", "BNB / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("XRPUSDT", "XRP / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("DOGEUSDT", "Dogecoin / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("SUIUSDT", "Sui / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("ADAUSDT", "Cardano / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("AVAXUSDT", "Avalanche / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("LINKUSDT", "Chainlink / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("DOTUSDT", "Polkadot / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("NEARUSDT", "NEAR Protocol / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("TONUSDT", "Toncoin / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("PEPEUSDT", "Pepe / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("ARBUSDT", "Arbitrum / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("RENDERUSDT", "Render / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("LTCUSDT", "Litecoin / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("TRXUSDT", "TRON / TetherUS", "BINANCE", "Crypto"),
+        SymbolEntry("BTC", "Bitcoin Perpetual", "HYPERLIQUID", "Perpetuals"),
+        SymbolEntry("ETH", "Ethereum Perpetual", "HYPERLIQUID", "Perpetuals"),
+        SymbolEntry("SOL", "Solana Perpetual", "HYPERLIQUID", "Perpetuals"),
+        SymbolEntry("HYPE", "Hyperliquid Perpetual", "HYPERLIQUID", "Perpetuals"),
+        SymbolEntry("PAXG", "PAX Gold Perpetual", "HYPERLIQUID", "Perpetuals")
+    )
+
+    val CATEGORIES = listOf("All", "Stocks", "Commodities", "Forex", "Indices", "Crypto", "Perpetuals")
+
+    val TIMEFRAMES: List<TimeframeEntry> = listOf(
+        TimeframeEntry("1m", "1", "Minutes"),
+        TimeframeEntry("3m", "3", "Minutes"),
+        TimeframeEntry("5m", "5", "Minutes"),
+        TimeframeEntry("15m", "15", "Minutes"),
+        TimeframeEntry("30m", "30", "Minutes"),
+        TimeframeEntry("1H", "60", "Hours"),
+        TimeframeEntry("2H", "120", "Hours"),
+        TimeframeEntry("4H", "240", "Hours"),
+        TimeframeEntry("1D", "D", "Days"),
+        TimeframeEntry("1W", "W", "Days"),
+        TimeframeEntry("1M", "M", "Days")
+    )
+
+    // Exact Vela ChartStyleType keys matching src/types.ts (fixes Heikin Ashi & Hollow Candles!)
+    val CHART_STYLES: List<Pair<String, String>> = listOf(
+        "candles" to "Candles",
+        "hollow_candles" to "Hollow Candles",
+        "bars" to "Bars (OHLC)",
+        "heikinashi" to "Heikin Ashi",
+        "line" to "Line",
+        "linemarkers" to "Line with Markers",
+        "stepline" to "Step Line",
+        "area" to "Area",
+        "baseline" to "Baseline",
+        "columns" to "Columns"
+    )
+
+    val DRAWING_TOOLS: List<Pair<String, String>> = listOf(
+        "trendline" to "Trend Line",
+        "ray" to "Ray",
+        "horizontalLine" to "Horizontal Line",
+        "verticalLine" to "Vertical Line",
+        "parallelChannel" to "Parallel Channel",
+        "fibRetracement" to "Fib Retracement",
+        "rectangle" to "Rectangle",
+        "priceRange" to "Price Range",
+        "text" to "Text Note"
+    )
+
+    val NATIVE_STUDIES: List<Pair<String, String>> = listOf(
+        "ema" to "Exponential Moving Average (EMA)",
+        "sma" to "Simple Moving Average (SMA)",
+        "bollinger-bands" to "Bollinger Bands",
+        "rsi" to "Relative Strength Index (RSI)",
+        "macd" to "MACD",
+        "vwap" to "Volume Weighted Average Price (VWAP)",
+        "atr" to "Average True Range (ATR)",
+        "vpvr" to "Volume Profile Visible Range (VPVR)"
+    )
+}
