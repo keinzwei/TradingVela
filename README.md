@@ -2,9 +2,9 @@
 
 ## Free Download (v1.3.0 - Final)
 
-[![Download Windows 64-bit](https://img.shields.io/badge/DOWNLOAD%20WINDOWS%2064--BIT-TRADINGVELA%20V1.3.0-2962ff?style=for-the-badge)](https://github.com/keinzwei/TradingVela/releases/download/v1.3.0/TradingVela.exe) [![Download Android APK](https://img.shields.io/badge/DOWNLOAD%20ANDROID%20APK-TRADINGVELA%201.3.0.APK-089981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/keinzwei/TradingVela/releases/download/v1.3.0/TradingVela-1.3.0.apk) [![GitHub Releases](https://img.shields.io/badge/GITHUB-RELEASES%20V1.3.0-131722?style=for-the-badge&logo=github)](https://github.com/keinzwei/TradingVela/releases/tag/v1.3.0)
+[![Download Windows 64-bit](https://img.shields.io/badge/DOWNLOAD%20WINDOWS%2064--BIT-TRADINGVELA%20V1.3.0-2962ff?style=for-the-badge)](https://github.com/keinzwei/TradingVela/releases/download/v1.3.0/TradingVela-1.3.0.exe) [![Download Android APK](https://img.shields.io/badge/DOWNLOAD%20ANDROID%20APK-TRADINGVELA%201.3.0.APK-089981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/keinzwei/TradingVela/releases/download/v1.3.0/TradingVela-1.3.0.apk) [![GitHub Releases](https://img.shields.io/badge/GITHUB-RELEASES%20V1.3.0-131722?style=for-the-badge&logo=github)](https://github.com/keinzwei/TradingVela/releases/tag/v1.3.0)
 
-> Click the **blue button** to download `TradingVela.exe` (portable Windows 64-bit, no installation required) or the **green button** to download `TradingVela-1.3.0.apk` (Android 8.0+).
+> Click the **blue button** to download `TradingVela-1.3.0.exe` (portable Windows 64-bit, no installation required) or the **green button** to download `TradingVela-1.3.0.apk` (Android 8.0+).
 
 ## TradingVela v1.3.0 Showcase (Light & OLED Dark Mode)
 
